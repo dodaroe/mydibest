@@ -755,7 +755,7 @@ final class ServizioConvenzioneOnline
         $anagrafe = !empty($cc['scuola_codice']) ? $this->scuole->perCodice($cc['scuola_codice']) : null;
         $predefiniti = [
             'denominazione' => $base['ISTITUTO_FIRMA'], 'codice' => $anagrafe ? (string) ($anagrafe['istituto_codice'] ?: $anagrafe['codice']) : '',
-            'comune' => $base['COMUNE'], 'indirizzo' => $base['INDIRIZZO'], 'cf' => '', 'dirigente' => '', 'luogo_nascita' => '', 'data_nascita' => '', 'dir_cf' => '',
+            'comune' => $base['COMUNE'], 'indirizzo' => $base['INDIRIZZO'], 'cf' => $this->scuole->codiceFiscale((string) ($cc['scuola_codice'] ?? '')), 'dirigente' => '', 'luogo_nascita' => '', 'data_nascita' => '', 'dir_cf' => '',
             'pec' => '', 'email' => (string) $cc['email'],
         ];
         // Attività segnalate da altre email: solo chi ha il link le vede, per confermarle o scartarle
@@ -875,7 +875,7 @@ final class ServizioConvenzioneOnline
         $s = [
             'denominazione' => $base['ISTITUTO_FIRMA'] !== '' ? $base['ISTITUTO_FIRMA'] : ServizioScuole::nomeScrittoNelModulo($p0),
             'codice' => $anagrafe ? (string) ($anagrafe['istituto_codice'] ?: $anagrafe['codice']) : '', 'comune' => $base['COMUNE'], 'indirizzo' => $base['INDIRIZZO'],
-            'cf' => '', 'dirigente' => '', 'luogo_nascita' => '', 'data_nascita' => '', 'dir_cf' => '', 'pec' => '', 'email' => (string) ($p0['email'] ?? ''),
+            'cf' => $this->scuole->codiceFiscale((string) ($p0['scuola_codice'] ?? '')), 'dirigente' => '', 'luogo_nascita' => '', 'data_nascita' => '', 'dir_cf' => '', 'pec' => '', 'email' => (string) ($p0['email'] ?? ''),
         ];
         // Compilazione online della scuola (la più recente), se c'è: i suoi dati valgono più di quelli proposti
         $cc = $this->compilate->perPrenotazioni(array_keys($prenotate))[0] ?? null;
@@ -921,19 +921,20 @@ final class ServizioConvenzioneOnline
 
     /**
      * Controlla i dati dell'istituto e del Dirigente e carica o toglie il logo (PNG o JPG fino a 2 MB, in una cartella non raggiungibile dal web).
-     * Solo la denominazione è obbligatoria: chi non conosce gli altri dati li lascia vuoti e nel documento restano da completare a mano.
+     * Sono obbligatori la denominazione e, nel modulo della convenzione ($cfObbligatorio; non nel programma FSL, dove si prenota), il codice fiscale
+     * dell'istituto, che Titulus vuole per protocollare la convenzione: chi non conosce gli altri dati li lascia vuoti e nel documento restano da completare a mano.
      * Ritorna gli errori, i valori ripuliti e il percorso del logo da salvare (null = nessun logo).
      *
      * @param array<string, mixed> $post
      * @param array<string, mixed>|null $fileLogo elemento $_FILES['logo']
      * @return array{errori: list<string>, s: array<string, string>, logo: string|null}
      */
-    public function validaScuola(array $post, ?array $fileLogo, ?string $logoAttuale): array
+    public function validaScuola(array $post, ?array $fileLogo, ?string $logoAttuale, bool $cfObbligatorio = true): array
     {
         $in = static fn (string $k, int $max = 255): string => mb_substr(trim((string) ($post[$k] ?? '')), 0, $max);
         $s = [
             'denominazione' => $in('denominazione'), 'codice' => strtoupper($in('codice', 20)), 'comune' => $in('comune'), 'indirizzo' => $in('indirizzo'),
-            'cf' => strtoupper((string) preg_replace('/\s+/', '', $in('cf', 20))), 'dirigente' => $in('dirigente'), 'luogo_nascita' => $in('luogo_nascita'),
+            'cf' => ServizioScuole::pulisciCodiceFiscale($in('cf', 20)), 'dirigente' => $in('dirigente'), 'luogo_nascita' => $in('luogo_nascita'),
             'data_nascita' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $in('data_nascita', 10)) ? $in('data_nascita', 10) : '',
             'dir_cf' => strtoupper((string) preg_replace('/\s+/', '', $in('dir_cf', 20))), 'pec' => $in('pec'), 'email' => $in('email'),
         ];
@@ -941,8 +942,8 @@ final class ServizioConvenzioneOnline
         if ($s['denominazione'] === '') {
             $errori[] = "Indica la denominazione dell'istituzione scolastica.";
         }
-        if ($s['cf'] !== '' && !preg_match('/^(\d{11}|[A-Z0-9]{16})$/', $s['cf'])) {
-            $errori[] = "Il codice fiscale dell'istituto ha 11 cifre.";
+        if (($s['cf'] !== '' || $cfObbligatorio) && ($erroreCf = ServizioScuole::erroreCodiceFiscale($s['cf'])) !== null) {
+            $errori[] = $erroreCf;
         }
         if ($s['dir_cf'] !== '' && !preg_match('/^[A-Z0-9]{16}$/', $s['dir_cf'])) {
             $errori[] = 'Il codice fiscale del Dirigente ha 16 caratteri.';
@@ -1161,6 +1162,7 @@ final class ServizioConvenzioneOnline
         if ($cc['logo'] && $cc['logo'] !== $logo) {
             $this->togliLogo((string) $cc['logo']);
         }
+        $this->scuole->ricordaCodiceFiscale((string) ($cc['scuola_codice'] ?? ''), $s['cf']);
         // Email con il link per riprendere e scaricare i documenti (alla prima compilazione): solo all'email della compilazione
         $email = (string) ($r['cc']['email'] ?? $cc['email'] ?? '');
         if ($r['prima'] && filter_var($email, FILTER_VALIDATE_EMAIL)) {

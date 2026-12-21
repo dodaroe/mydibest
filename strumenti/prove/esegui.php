@@ -1277,7 +1277,7 @@ $imp = \App\Core\App::per($conn)->get(\App\Tutorato\ServizioImportBando::class);
 $riga_imp = fn(string $cognome, string $nome, $cf, string $ins = 'Chimica') => ['includi' => '1', 'cognome' => $cognome, 'nome' => $nome, 'codice_fiscale' => $cf, 'insegnamento' => $ins, 'ore' => '10'];
 $cf_salvati = fn() => array_column($conn->query("SELECT cognome, codice_fiscale FROM tutorato_incarichi WHERE bando_id = " . (int)$bt_imp . " ORDER BY id")->fetch_all(MYSQLI_ASSOC), 'codice_fiscale', 'cognome');
 $r_imp = $imp->importa((int)$bt_imp, [
-    $riga_imp('Spazi', 'Anna', ' RSS LCU 02A01 D086X '), $riga_imp('Simboli', 'Bruno', '!!!!????****####'), $riga_imp('Cifre', 'Carla', '1234567890123456'),
+    $riga_imp('Spazi', 'Anna', ' RSS LCU 02A01 D086X '), $riga_imp('Simboli', 'Bruno', '!!!!????****####'), $riga_imp('Cifre', 'Carla', '1234567890323456'),
     $riga_imp('Elenco', 'Dino', ['x']), $riga_imp('Lungo', 'Elena', 'RSSLCU02A01D086XZ'), $riga_imp('Vuoto', 'Fabio', ''),
     $riga_imp('Primo', 'Gina', 'BNCMRA85C41D086Y'), $riga_imp('Secondo', 'Hugo', 'BNCMRA85C41D086Y'),
     $riga_imp('Primo', 'Gina', 'BNCMRA85C41D086Y', 'Fisica'),

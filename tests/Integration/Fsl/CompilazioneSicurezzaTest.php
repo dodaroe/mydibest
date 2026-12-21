@@ -88,7 +88,7 @@ final class CompilazioneSicurezzaTest extends FslBase
         $p = $this->pren(200, ['email' => $email, 'nome' => 'Anna', 'cognome' => 'Rossi', 'scuola_codice' => $scuola]);
         $o = $this->online();
         $cc = $o->perToken((string) $o->apriDaCodice($this->codice($p))['token']);
-        $esito = $o->salva($cc, $o->contesto($cc), ['denominazione' => 'Istituto Galilei', 'codice' => 'CSIS00001A', 'dirigente' => 'Dott. Segreto', 'cf' => '12345678901', 'email' => $email,
+        $esito = $o->salva($cc, $o->contesto($cc), ['denominazione' => 'Istituto Galilei', 'codice' => 'CSIS00001A', 'dirigente' => 'Dott. Segreto', 'cf' => '12345678903', 'email' => $email,
             'att' => ["pr$p" => ['scelta' => 1, 'studenti' => '10', 'tutor' => 'Prof. Rossi']]], null);
         $this->assertSame([], $esito['errori']);
         $this->mailer->inviate = [];
@@ -276,7 +276,7 @@ final class CompilazioneSicurezzaTest extends FslBase
         $p = $this->pren(200, ['email' => 'anna@scuola.it']);
         $o = $this->online();
         $cc = $o->perToken((string) $o->apriDaCodice($this->codice($p))['token']);
-        $o->salva($cc, $o->contesto($cc), ['denominazione' => 'Istituto Galilei', 'email' => 'segreteria@scuola.it', 'att' => ["pr$p" => ['scelta' => 1, 'studenti' => '10']]], null);
+        $o->salva($cc, $o->contesto($cc), ['cf' => '12345678903', 'denominazione' => 'Istituto Galilei', 'email' => 'segreteria@scuola.it', 'att' => ["pr$p" => ['scelta' => 1, 'studenti' => '10']]], null);
         $this->mailer->inviate = [];
         $b = $this->pren(100, ['email' => 'segreteria@scuola.it']);
 
@@ -294,7 +294,7 @@ final class CompilazioneSicurezzaTest extends FslBase
         $o = $this->online();
         $cc = $o->perToken((string) $o->apriDaCodice($this->codice($p))['token']);
 
-        $o->salva($cc, $o->contesto($cc), ['denominazione' => 'Istituto Galilei', 'email' => 'segreteria@scuola.it', 'att' => ["pr$p" => ['scelta' => 1, 'studenti' => '10']]], null);
+        $o->salva($cc, $o->contesto($cc), ['cf' => '12345678903', 'denominazione' => 'Istituto Galilei', 'email' => 'segreteria@scuola.it', 'att' => ["pr$p" => ['scelta' => 1, 'studenti' => '10']]], null);
 
         $this->assertNotEmpty($this->mailer->inviate);
         foreach ($this->mailer->inviate as $m) {
@@ -454,7 +454,7 @@ final class CompilazioneSicurezzaTest extends FslBase
         $this->assertSame('confermata', $this->riga('prenotazioni', $e)['stato'], 'la prenotazione resta valida');
 
         // la compilazione, il rinnovo, la conferma di un'attività e l'unione si fermano
-        $esito = $o->salva($this->riga('convenzioni_compilate', (int) $cc['id']), $o->contesto($cc), ['denominazione' => 'CAMBIATO', 'att' => ["pr$a" => ['scelta' => 1]]], null);
+        $esito = $o->salva($this->riga('convenzioni_compilate', (int) $cc['id']), $o->contesto($cc), ['cf' => '12345678903', 'denominazione' => 'CAMBIATO', 'att' => ["pr$a" => ['scelta' => 1]]], null);
         $this->assertNotSame([], $esito['errori']);
         $this->assertStringContainsString('qualche secondo', implode(' ', $esito['errori']));
         $this->assertSame($prima['dati_json'], $this->riga('convenzioni_compilate', (int) $cc['id'])['dati_json']);
@@ -503,7 +503,7 @@ final class CompilazioneSicurezzaTest extends FslBase
         $this->assertNull($this->servizio(ServizioUnioneConvenzioni::class)->unisci((int) $x['id'], (int) $y['id']));
         $prima = $this->riga('convenzioni_compilate', (int) $y['id']);
 
-        $esito = $o->salva($vecchia, $ctx, ['denominazione' => 'SOVRASCRITTO', 'att' => ["pr$py" => ['scelta' => 1, 'studenti' => '3']]], null);
+        $esito = $o->salva($vecchia, $ctx, ['cf' => '12345678903', 'denominazione' => 'SOVRASCRITTO', 'att' => ["pr$py" => ['scelta' => 1, 'studenti' => '3']]], null);
 
         $this->assertNotSame([], $esito['errori']);
         $this->assertSame($prima['dati_json'], $this->riga('convenzioni_compilate', (int) $y['id'])['dati_json']);

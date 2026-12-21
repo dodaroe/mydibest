@@ -54,7 +54,7 @@ $cartella_pc = $app_pc->get(Sito::class)->radice() . '/' . \App\Fsl\Costanti::DI
 if (!is_dir($cartella_pc)) mkdir($cartella_pc, 0775, true);
 $file_pc = ['conv98901.pdf' => "%PDF-1.4\n" . str_repeat('convenzione ', 40), 'all98901.pdf' => "%PDF-1.4\n" . str_repeat('allegato ', 40), 'conv98902.pdf' => "%PDF-1.4\n" . str_repeat('altra ', 40)];
 foreach ($file_pc as $n => $c) file_put_contents($cartella_pc . $n, $c);
-$dati_pc = $conn->real_escape_string(json_encode(['scuola' => ['denominazione' => 'Liceo Prova Titulus', 'codice' => 'ZZLP98900A', 'cf' => '80001230789', 'indirizzo' => 'Via Roma 1', 'comune' => 'Rende', 'pec' => 'liceo.prova@pec.example.org', 'email' => 'liceo.prova@example.org']]));
+$dati_pc = $conn->real_escape_string(json_encode(['scuola' => ['denominazione' => 'Liceo Prova Titulus', 'codice' => 'ZZLP98900A', 'cf' => '80001230780', 'indirizzo' => 'Via Roma 1', 'comune' => 'Rende', 'pec' => 'liceo.prova@pec.example.org', 'email' => 'liceo.prova@example.org']]));
 $q("INSERT INTO convenzioni_compilate (id, token, email, dati_json, stato_iter, file_firmato, file_allegato_scuola, firmatario, firmata_il) VALUES
     (98901, 'tokprot98901', 'liceo.prova@example.org', '$dati_pc', 'caricata_scuola', 'uploads/convenzioni_compilate/firmate/conv98901.pdf', 'uploads/convenzioni_compilate/firmate/all98901.pdf', 'Dirigente Prova', NOW() - INTERVAL 3 DAY),
     (98902, 'tokprot98902', 'liceo.prova@example.org', '$dati_pc', 'caricata_scuola', 'uploads/convenzioni_compilate/firmate/conv98902.pdf', NULL, 'Dirigente Prova', NOW() - INTERVAL 3 DAY),

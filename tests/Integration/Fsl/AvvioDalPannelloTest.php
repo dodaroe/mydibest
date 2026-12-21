@@ -84,7 +84,7 @@ final class AvvioDalPannelloTest extends FslBase
         $p = $this->pren(200, ['email' => 'anna@scuola.it', 'nome' => 'Anonimo', 'cognome' => 'X', 'scuola_codice' => 'CSPS00001A']);
         $o = $this->online();
         $cc = $o->perToken((string) $o->apriDaCodice($this->codice($p))['token']);
-        $o->salva($cc, $o->contesto($cc), ['denominazione' => 'Istituto Galilei', 'codice' => 'CSIS00001A', 'dirigente' => 'Dott. Segreto', 'cf' => '12345678901', 'email' => 'anna@scuola.it',
+        $o->salva($cc, $o->contesto($cc), ['denominazione' => 'Istituto Galilei', 'codice' => 'CSIS00001A', 'dirigente' => 'Dott. Segreto', 'cf' => '12345678903', 'email' => 'anna@scuola.it',
             'att' => ["pr$p" => ['scelta' => 1, 'studenti' => '10', 'tutor' => 'Prof. Rossi']]], null);
         $this->mailer->inviate = [];
 
@@ -96,7 +96,7 @@ final class AvvioDalPannelloTest extends FslBase
     {
         return $this->db->inserisci(
             "INSERT INTO convenzioni_compilate (token, scuola_codice, email, stato_iter, dati_json, proprietari_json, nascita_ok, rivendicata_il, protocollo, protocollata_il) VALUES (?, 'CSIS00001A', ?, 'protocollata', ?, ?, 0, " . ($rivendicata ? 'NOW()' : 'NULL') . ", '0001', NOW())",
-            [bin2hex(random_bytes(8)), $proprietari[0] ?? '', '{"scuola":{"denominazione":"Istituto Galilei","dirigente":"Dott. Riservato Di Prima","cf":"12345678901"},"attivita":[{"pr":1}]}', json_encode($proprietari)]
+            [bin2hex(random_bytes(8)), $proprietari[0] ?? '', '{"scuola":{"denominazione":"Istituto Galilei","dirigente":"Dott. Riservato Di Prima","cf":"12345678903"},"attivita":[{"pr":1}]}', json_encode($proprietari)]
         );
     }
 
@@ -303,7 +303,7 @@ final class AvvioDalPannelloTest extends FslBase
         $this->online()->avviaDalPannello('CSIS00001A', 'prof@scuola.it', 'ufficio@unical.it', true);
 
         $mail = (string) json_encode($this->mailer->inviate[0], JSON_UNESCAPED_UNICODE);
-        foreach (['Dott. Riservato Di Prima', '12345678901', 'Riservato'] as $dato) {
+        foreach (['Dott. Riservato Di Prima', '12345678903', 'Riservato'] as $dato) {
             $this->assertStringNotContainsString($dato, $mail, 'la mail ha solo il link, nessun dato della scuola');
         }
         $this->assertStringContainsString('convenzione_online.php?t=', $mail);

@@ -85,7 +85,7 @@ final class CorrezioniProtocolloTest extends FslBase
         $this->servizio(ProtocolloRepository::class)->salvaAutomatici($acceso, false);
     }
 
-    private const DATI = '{"scuola":{"denominazione":"Liceo Galilei","codice":"CSPS00001A","cf":"80001230789","pec":"liceo@pec.it","indirizzo":"Via Roma 1","comune":"Cosenza"}}';
+    private const DATI = '{"scuola":{"denominazione":"Liceo Galilei","codice":"CSPS00001A","cf":"80001230780","pec":"liceo@pec.it","indirizzo":"Via Roma 1","comune":"Cosenza"}}';
 
     /** @param array<string, mixed> $extra */
     private function inserisci(array $extra): int
@@ -434,7 +434,7 @@ final class CorrezioniProtocolloTest extends FslBase
         $nome = ProtocolloRepository::nomeBloccoInvio($a, $id, $this->nomeDatabase());
         $altra->query("SELECT GET_LOCK('$nome', 0)");
         $r = new RichiestaProtocollo(applicaA: 'convenzione_fsl_definitivo', oggetto: 'Convenzione', principale: AllegatoTitulus::crea('c.pdf', "%PDF-1.7\nfile B\n%%EOF"),
-            esterno: ['nome' => 'Liceo', 'codice_fiscale' => '80001230789'], rifTipo: $b, rifId: $id, utenteId: 1);
+            esterno: ['nome' => 'Liceo', 'codice_fiscale' => '80001230780'], rifTipo: $b, rifId: $id, utenteId: 1);
 
         $n = $this->invio()->numero($r, ProtocollaDefinitivaFslInTitulus::RIF, '2026-10-05 11:00:00');
 
@@ -672,7 +672,7 @@ final class CorrezioniProtocolloTest extends FslBase
         $id = $this->firmata();
         $this->riga_invio($this->rifDef($id), $id, 'ok', '2026-UCAL-8', '2026-09-20 10:30:00');
         $r = new RichiestaProtocollo(applicaA: 'convenzione_fsl_definitivo', oggetto: 'Convenzione', principale: AllegatoTitulus::crea('c.pdf', "%PDF-1.7\nx\n%%EOF"),
-            esterno: ['nome' => 'Liceo', 'codice_fiscale' => '80001230789'], rifTipo: $this->rifDef($id), rifId: $id, utenteId: 1);
+            esterno: ['nome' => 'Liceo', 'codice_fiscale' => '80001230780'], rifTipo: $this->rifDef($id), rifId: $id, utenteId: 1);
 
         $n = $this->invio()->numero($r);
 

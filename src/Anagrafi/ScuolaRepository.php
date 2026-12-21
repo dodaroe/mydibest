@@ -23,6 +23,30 @@ final class ScuolaRepository
         return $this->db->riga('SELECT * FROM scuole WHERE codice = ? LIMIT 1', [$codice]);
     }
 
+    /** Il codice fiscale scritto per la prima di queste scuole che ne ha uno (nell'ordine dato); '' se nessuna. @param list<string> $codici */
+    public function codiceFiscale(array $codici): string
+    {
+        foreach ($codici as $c) {
+            $cf = trim((string) $this->db->valore('SELECT codice_fiscale FROM scuole WHERE codice = ?', [$c]));
+            if ($cf !== '') {
+                return $cf;
+            }
+        }
+
+        return '';
+    }
+
+    /** Scrive il codice fiscale sull'istituto e su tutte le sue sedi; quante righe ci sono (0 = l'istituto non è nell'anagrafe). */
+    public function salvaCodiceFiscale(string $istituto, string $cf): int
+    {
+        $n = (int) $this->db->valore('SELECT COUNT(*) FROM scuole WHERE codice = ? OR istituto_codice = ?', [$istituto, $istituto]);
+        if ($n > 0) {
+            $this->db->esegui('UPDATE scuole SET codice_fiscale = ? WHERE codice = ? OR istituto_codice = ?', [$cf, $istituto, $istituto]);
+        }
+
+        return $n;
+    }
+
     /**
      * Ricerca con filtri sul luogo e parole (tutte devono comparire): prima il codice esatto, poi la Calabria, poi per nome.
      *

@@ -546,7 +546,7 @@ final class IterApprovaFirmaFslTest extends FslBase
         file_put_contents($this->radiceProva . '/uploads/convenzioni_compilate/firmate/all.pdf', "%PDF-1.7\nAllegato A\n%%EOF\n");
         $campi = [
             'token' => 'tok' . bin2hex(random_bytes(3)), 'scuola_codice' => 'CSPS00001A', 'email' => 'scuola@x.it',
-            'dati_json' => '{"scuola":{"denominazione":"Liceo Galilei","codice":"CSPS00001A","cf":"80001230789","indirizzo":"Via Roma 1","comune":"Cosenza"}}',
+            'dati_json' => '{"scuola":{"denominazione":"Liceo Galilei","codice":"CSPS00001A","cf":"80001230780","indirizzo":"Via Roma 1","comune":"Cosenza"}}',
             'stato_iter' => 'caricata_scuola', 'file_firmato' => 'uploads/convenzioni_compilate/firmate/scuola.pdf', 'firmata_il' => '2026-10-05 10:00:00',
             'file_allegato_scuola' => 'uploads/convenzioni_compilate/firmate/all.pdf', 'valida_dal' => '2026-10-10', 'valida_al' => '2027-10-09',
             'docenti_json' => '[{"nome":"Prof. Verdi","email":"verdi@unical.it"}]',

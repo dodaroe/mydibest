@@ -77,6 +77,88 @@ final class ServizioScuole
     }
 
     /**
+     * Il codice fiscale dell'istituto (scritto sulla sede o sul suo istituto), pulito; '' se nessuno lo ha ancora scritto. Il file del Ministero non lo
+     * ha: lo scrive l'ufficio dalla scheda della scuola o la scuola nel modulo della convenzione. Serve a Titulus per i documenti in partenza.
+     */
+    public function codiceFiscale(?string $codice): string
+    {
+        $codice = strtoupper(trim((string) $codice));
+        $istituto = $this->codiceIstituto($codice);
+        if ($istituto === '') {
+            return '';
+        }
+
+        return self::pulisciCodiceFiscale($this->scuole->codiceFiscale(array_values(array_unique([$codice, $istituto]))));
+    }
+
+    /** Salva il codice fiscale per l'istituto e tutte le sue sedi. Ritorna il motivo per cui non è andata (null = salvato). */
+    public function salvaCodiceFiscale(?string $codice, string $cf): ?string
+    {
+        $cf = self::pulisciCodiceFiscale($cf);
+        $errore = self::erroreCodiceFiscale($cf);
+        if ($errore !== null) {
+            return $errore;
+        }
+        $istituto = $this->codiceIstituto($codice);
+        if ($istituto === '' || $this->scuole->salvaCodiceFiscale($istituto, $cf) === 0) {
+            return 'Questa scuola non è nell\'anagrafe: abbinala prima, poi scrivi il codice fiscale.';
+        }
+        unset($this->perCodice[$istituto], $this->perCodice[strtoupper(trim((string) $codice))]);
+
+        return null;
+    }
+
+    /**
+     * Il codice fiscale scritto dalla scuola in un modulo pubblico (convenzione online, programma FSL): va nell'anagrafe solo se lì non c'è ancora e
+     * se è giusto, così un modulo pubblico non cambia mai quello scritto dall'ufficio. Non dice niente se non lo salva.
+     */
+    public function ricordaCodiceFiscale(?string $codice, string $cf): void
+    {
+        $cf = self::pulisciCodiceFiscale($cf);
+        if (self::erroreCodiceFiscale($cf) === null && $this->codiceIstituto($codice) !== '' && $this->codiceFiscale($codice) === '') {
+            $this->salvaCodiceFiscale($codice, $cf);
+        }
+    }
+
+    /** Maiuscolo, senza spazi né punti. */
+    public static function pulisciCodiceFiscale(string $cf): string
+    {
+        return strtoupper((string) preg_replace('/[\s.]+/', '', $cf));
+    }
+
+    /**
+     * Perché il codice fiscale di un istituto non va (null = va bene): 11 cifre con la cifra di controllo giusta (quello delle scuole statali e degli
+     * enti), oppure 16 caratteri (una scuola paritaria intestata a una persona). Il codice meccanografico (CSIS07100C) si riconosce e si dice.
+     */
+    public static function erroreCodiceFiscale(string $cf): ?string
+    {
+        $cf = self::pulisciCodiceFiscale($cf);
+        if ($cf === '') {
+            return 'Scrivi il codice fiscale dell\'istituto (11 cifre): Titulus lo vuole per protocollare la convenzione.';
+        }
+        if (preg_match('/^[A-Z0-9]{10}$/', $cf) && !ctype_digit($cf)) {
+            return 'Questo è il codice meccanografico, non il codice fiscale: il codice fiscale della scuola ha 11 cifre (di solito comincia con 8 o 9).';
+        }
+        if (preg_match('/^[A-Z0-9]{16}$/', $cf) && !ctype_digit($cf)) {
+            return null;
+        }
+        if (!preg_match('/^\d{11}$/', $cf)) {
+            return 'Il codice fiscale dell\'istituto ha 11 cifre.';
+        }
+        $somma = 0;
+        for ($i = 0; $i < 10; $i++) {
+            $n = (int) $cf[$i];
+            if ($i % 2 === 1) {
+                $n *= 2;
+                $n = $n > 9 ? $n - 9 : $n;
+            }
+            $somma += $n;
+        }
+
+        return (10 - $somma % 10) % 10 === (int) $cf[10] ? null : 'Il codice fiscale dell\'istituto non è giusto (l\'ultima cifra di controllo non torna): ricontrollalo.';
+    }
+
+    /**
      * Lo stesso criterio di codiceIstituto() dentro una query, senza una query per riga: l'espressione del codice dell'istituto di
      * `$colonna` (per esempio «c.scuola_codice»). Dà lo stesso risultato per ogni valore: codice pulito (maiuscolo, senza spazi); '' se non è di
      * 10 lettere o cifre; l'istituto_codice dell'anagrafe solo se è anch'esso di 10 lettere o cifre (anche in minuscolo o con spazi), altrimenti il
@@ -135,7 +217,7 @@ final class ServizioScuole
      * I dati della scuola per la convenzione: istituto principale (se la sede è una succursale), codice meccanografico, comune con provincia,
      * indirizzo con CAP. Null se il codice non è nell'anagrafe.
      *
-     * @return array{denominazione: string, codice: string, comune: string, indirizzo: string}|null
+     * @return array{denominazione: string, codice: string, comune: string, indirizzo: string, cf: string}|null
      */
     public function perConvenzione(?string $codice): ?array
     {
@@ -151,6 +233,7 @@ final class ServizioScuole
             'codice' => (string) ($s['istituto_codice'] ?: $s['codice']),
             'comune' => Testi::maiuscoleScuola((string) $sede['comune']) . (!empty($sede['provincia']) ? ' (' . Testi::maiuscoleScuola((string) $sede['provincia']) . ')' : ''),
             'indirizzo' => !empty($sede['indirizzo']) ? Testi::maiuscoleScuola((string) $sede['indirizzo']) . (!empty($sede['cap']) ? ', ' . $sede['cap'] : '') : '',
+            'cf' => $this->codiceFiscale((string) $s['codice']),
         ];
     }
 

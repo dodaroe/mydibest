@@ -88,7 +88,7 @@ final class IterConvenzioneFslTest extends FslBase
         $dir = "%PDF-1.7\n1 0 obj<<>>endobj\n%%FIRMA direttore\n%%EOF";
         file_put_contents($this->radiceProva . '/uploads/convenzioni/dir.pdf', $dir);
         file_put_contents($this->radiceProva . '/uploads/convenzioni_compilate/firmate/all.pdf', "%PDF-1.7\nAllegato A\n%%EOF");
-        $dati = '{"scuola":{"denominazione":"Liceo Galilei","codice":"CSPS00001A","cf":"80001230789","pec":"liceo@pec.it","indirizzo":"Via Roma 1","comune":"Cosenza"}}';
+        $dati = '{"scuola":{"denominazione":"Liceo Galilei","codice":"CSPS00001A","cf":"80001230780","pec":"liceo@pec.it","indirizzo":"Via Roma 1","comune":"Cosenza"}}';
         $campi = $extra + [
             'token' => 'tok' . bin2hex(random_bytes(3)), 'scuola_codice' => 'CSPS00001A', 'prenotazione_id' => 1, 'email' => 'scuola@x.it', 'dati_json' => $dati,
             'stato_iter' => 'firmata_direttore', 'file_definitivo' => 'uploads/convenzioni/dir.pdf', 'file_allegato_scuola' => 'uploads/convenzioni_compilate/firmate/all.pdf',

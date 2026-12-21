@@ -249,7 +249,7 @@ final class ServizioProgrammaFsl
             $errori[] = 'Indica se la scuola ha già stipulato la convenzione con il Dipartimento.';
         }
         $datiScuola = $this->datiScuola($post, $anagrafe, $nomeScuola);
-        $v = $this->convenzioni->validaScuola($datiScuola, $r->fileLogo, null);
+        $v = $this->convenzioni->validaScuola($datiScuola, $r->fileLogo, null, false);   // qui si prenota: il codice fiscale si chiede nel modulo della convenzione
         $errori = array_merge($errori, $v['errori']);
         if ($r->logoObbligatorio && !$v['logo'] && ($r->fileLogo['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
             $errori[] = "Carica il logo della scuola: serve per l'Allegato A.";
@@ -281,6 +281,10 @@ final class ServizioProgrammaFsl
             $this->togliLogo($v['logo']);
 
             return new EsitoProgramma(array_values(array_unique($errori)));
+        }
+
+        if ($codiceScuola !== '') {
+            $this->scuole->ricordaCodiceFiscale($codiceScuola, (string) ($v['s']['cf'] ?? ''));
         }
 
         // Prenotazioni, una per attività
@@ -358,7 +362,7 @@ final class ServizioProgrammaFsl
         if ($anagrafe && ($d = $this->scuole->perConvenzione((string) $anagrafe['codice']))) {
             $dati['denominazione'] = $d['denominazione'];
             $dati['codice'] = $d['codice'];
-            foreach (['comune', 'indirizzo'] as $k) {
+            foreach (['comune', 'indirizzo', 'cf'] as $k) {
                 if (trim((string) ($dati[$k] ?? '')) === '') {
                     $dati[$k] = $d[$k];
                 }

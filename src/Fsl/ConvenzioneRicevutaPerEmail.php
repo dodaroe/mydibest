@@ -13,7 +13,10 @@ use App\Anagrafi\Testi;
  *
  *  - Se c'è già una compilazione in corso che aspetta il file (avviata, compilata o rifiutata), i file vanno lì: non se ne apre una seconda.
  *  - Se ce n'è una già più avanti (caricata, presa in carico, alla firma…), non si carica niente: si continua da quella.
- *  - Altrimenti si apre una compilazione nuova, con i dati della scuola presi dall'anagrafe (servono a Titulus: denominazione, codice, PEC).
+ *  - Altrimenti si apre una compilazione nuova, con i dati della scuola presi dall'anagrafe (servono a Titulus: denominazione, codice, PEC, codice fiscale).
+ *
+ * Il codice fiscale dell'istituto è obbligatorio (Titulus lo vuole per la firma in partenza): quello scritto dall'ufficio va nell'anagrafe; se non lo
+ * scrive vale quello che l'anagrafe ha già.
  *
  * I file si controllano PRIMA di aprire la compilazione (gli stessi controlli del caricamento della scuola): un file sbagliato non lascia niente.
  * Non parte nessuna email: la scuola non ha fatto niente dal portale, l'ufficio sa già tutto.
@@ -34,9 +37,10 @@ final class ConvenzioneRicevutaPerEmail
      * @param string $allegato Allegato A (PDF, anche senza firma)
      * @param string $emailReferente facoltativa: l'email della scuola a cui scrivere per questa convenzione ('' = nessuna)
      * @param string $da chi carica (email dell'operatore)
+     * @param string $cf codice fiscale dell'istituto ('' = quello già nell'anagrafe, se c'è)
      * @return array{errore: ?string, id: int, nuova: bool}
      */
-    public function carica(string $codiceScuola, string $pdf, string $allegato, string $emailReferente, string $da): array
+    public function carica(string $codiceScuola, string $pdf, string $allegato, string $emailReferente, string $da, string $cf = ''): array
     {
         $no = static fn (string $e): array => ['errore' => $e, 'id' => 0, 'nuova' => false];
         $istituto = $this->scuole->codiceIstituto($codiceScuola);
@@ -50,6 +54,13 @@ final class ConvenzioneRicevutaPerEmail
         }
         $errore = $this->firmata->erroreFileScuola($pdf, $allegato);
         if ($errore !== null) {
+            return $no($errore);
+        }
+        $cf = ServizioScuole::pulisciCodiceFiscale($cf) ?: $this->scuole->codiceFiscale($istituto);
+        if (($errore = ServizioScuole::erroreCodiceFiscale($cf)) !== null) {
+            return $no($errore);
+        }
+        if ($cf !== $this->scuole->codiceFiscale($istituto) && ($errore = $this->scuole->salvaCodiceFiscale($istituto, $cf)) !== null) {
             return $no($errore);
         }
 
@@ -103,7 +114,7 @@ final class ConvenzioneRicevutaPerEmail
             'denominazione' => Testi::maiuscoleScuola((string) (($riga['istituto_denominazione'] ?? '') ?: ($riga['denominazione'] ?? ''))),
             'codice' => $istituto, 'comune' => Testi::maiuscoleScuola((string) ($riga['comune'] ?? '')),
             'indirizzo' => Testi::maiuscoleScuola((string) ($riga['indirizzo'] ?? '')) . (!empty($riga['cap']) ? ', ' . $riga['cap'] : ''),
-            'cf' => '', 'dirigente' => '', 'luogo_nascita' => '', 'data_nascita' => '', 'dir_cf' => '',
+            'cf' => $this->scuole->codiceFiscale($istituto), 'dirigente' => '', 'luogo_nascita' => '', 'data_nascita' => '', 'dir_cf' => '',
             'pec' => $this->pec->indirizzo($istituto), 'email' => (string) ($riga['email'] ?? ''),
         ];
 

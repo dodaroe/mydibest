@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Fsl\Azioni;
 
+use App\Anagrafi\ServizioScuole;
 use App\Core\Container;
 use App\Core\File;
 use App\Fsl\AvvioIterFsl;
@@ -38,7 +39,7 @@ final class AzioniIter
     public const AZIONI = [
         'cv_controllo', 'cv_prendi', 'cv_titulus', 'cv_rifiuta', 'cv_invia_direttore', 'cv_titulus_def', 'cv_completa', 'cv_carica_protocollato',
         'cv_riprova_originale', 'cv_incerto_chiudi', 'cv_respinto', 'cv_ripeti_applicazione', 'att_conferma', 'att_scarta', 'cv_cambia_referente', 'cv_unisci',
-        'avvia_conferma', 'cv_iter', 'cv_iter_controlla', 'cv_pec_mandata', 'pec_scuola', 'cv_ricevuta_email',
+        'avvia_conferma', 'cv_iter', 'cv_iter_controlla', 'cv_pec_mandata', 'pec_scuola', 'cf_scuola', 'cv_ricevuta_email',
     ];
 
     public function __construct(
@@ -76,6 +77,7 @@ final class AzioniIter
             'cv_iter_controlla' => $this->controllaIter($id),
             'cv_pec_mandata' => $this->pecMandata($id),
             'pec_scuola' => $this->pecScuola($istituto, (string) $r->post('pec', '')),
+            'cf_scuola' => $this->cfScuola($istituto, (string) $r->post('codice_fiscale', '')),
             'cv_completa' => $this->primaDi($r, $id, fn (string $allegato): array => $this->completa($r, $id, $autore, $allegato)),
             'cv_titulus_def' => $this->titulusDef($r, $id, $autore, $utente),
             'cv_rifiuta' => $this->rifiuta($id, (string) $r->post('motivo', '')),
@@ -104,7 +106,7 @@ final class AzioniIter
             'cv_cambia_referente' => [(int) $r->post('cv_referente_id', 0)],
             'att_conferma', 'att_scarta' => [(int) explode(':', (string) $r->post($azione) . ':0')[0]],
             'cv_incerto_chiudi', 'cv_respinto' => [(int) explode(':', (string) $r->post($azione) . ':0')[0]],
-            'avvia_conferma', 'pec_scuola', 'cv_ricevuta_email' => [],
+            'avvia_conferma', 'pec_scuola', 'cf_scuola', 'cv_ricevuta_email' => [],
             default => [(int) $r->post($azione)],
         };
     }
@@ -216,6 +218,13 @@ final class AzioniIter
         $errore = $this->contenitore->get(PecScuola::class)->salva($istituto, $pec);
 
         return Esito::daErrore($errore, 'PEC della scuola salvata.', 'PEC della scuola scritta dall\'ufficio', ['Istituto' => $istituto, 'PEC' => mb_strtolower(trim($pec))], 'convenzione');
+    }
+
+    private function cfScuola(string $istituto, string $cf): array
+    {
+        $errore = $this->contenitore->get(ServizioScuole::class)->salvaCodiceFiscale($istituto, $cf);
+
+        return Esito::daErrore($errore, 'Codice fiscale della scuola salvato.', 'Codice fiscale della scuola scritto dall\'ufficio', ['Istituto' => $istituto, 'Codice fiscale' => ServizioScuole::pulisciCodiceFiscale($cf)], 'convenzione');
     }
 
     private function prendi(Richiesta $r, int $id, string $autore, string $allegato): array
@@ -409,7 +418,7 @@ final class AzioniIter
         if ($errore !== null) {
             return Esito::fa('Allegato A: ' . lcfirst($errore), 'danger');
         }
-        $es = $this->ricevuta->carica($istituto, (string) $pdf, (string) $allegato, (string) $r->post('email_referente', ''), $da !== '' ? $da : 'ufficio');
+        $es = $this->ricevuta->carica($istituto, (string) $pdf, (string) $allegato, (string) $r->post('email_referente', ''), $da !== '' ? $da : 'ufficio', (string) $r->post('codice_fiscale', ''));
 
         return Esito::daErrore($es['errore'], 'Convenzione caricata (compilazione n. ' . $es['id'] . '): controlla date e docenti, poi premi «Invia al protocollo». '
             . 'Si protocolla in entrata e parte la firma del Direttore. Alla scuola non è partita nessuna email.',

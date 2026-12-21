@@ -136,12 +136,9 @@ final class AvvioIterFsl
             }
             $allegati[] = $a;
         }
-        $scuola = ProtocollaConvenzioneInTitulus::datiScuola($cc);
-        if (trim($scuola['esterno']['codice_fiscale']) === '') {
-            $scuola['esterno']['codice_fiscale'] = $this->codiceFiscaleInAnagrafe((string) $cc['scuola_codice']);
-        }
+        $scuola = ProtocollaConvenzioneInTitulus::datiScuola($cc, $this->codiceFiscaleInAnagrafe((string) $cc['scuola_codice']));
         if ($scuola['esterno']['codice_fiscale'] === '') {
-            return $ko('Nei dati della scuola manca il codice fiscale: senza, Titulus non accetta un documento in partenza. La scuola deve completarlo.');
+            return $ko('Manca il codice fiscale della scuola, che Titulus vuole per un documento in partenza: scrivilo in cima alla scheda («Scrivi il codice fiscale della scuola») e premi di nuovo.');
         }
         $denominazione = $scuola['denominazione'] !== '' ? $scuola['denominazione'] : 'Scuola';
         $richiesta = new RichiestaProtocollo(

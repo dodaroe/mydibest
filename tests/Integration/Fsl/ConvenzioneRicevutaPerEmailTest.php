@@ -11,6 +11,9 @@ use App\Fsl\Costanti;
 /** La convenzione arrivata per email: l'ufficio la carica dalla scheda della scuola e la convenzione entra nell'iter al passo «Controlla la convenzione». */
 final class ConvenzioneRicevutaPerEmailTest extends FslBase
 {
+    /** Un codice fiscale di prova con la cifra di controllo giusta */
+    private const CF = '12345678903';
+
     private string $radiceProva;
 
     protected function setUp(): void
@@ -52,7 +55,7 @@ final class ConvenzioneRicevutaPerEmailTest extends FslBase
 
     public function testApreLaCompilazioneGiaCaricataConIDatiDellAnagrafeESenzaEmail(): void
     {
-        $es = $this->servizio(ConvenzioneRicevutaPerEmail::class)->carica('CSPS00001A', $this->firmato(), $this->allegato(), 'Referente@Scuola.it', 'admin@x.it');
+        $es = $this->servizio(ConvenzioneRicevutaPerEmail::class)->carica('CSPS00001A', $this->firmato(), $this->allegato(), 'Referente@Scuola.it', 'admin@x.it', self::CF);
 
         $this->assertNull($es['errore']);
         $this->assertTrue($es['nuova']);
@@ -65,6 +68,8 @@ final class ConvenzioneRicevutaPerEmailTest extends FslBase
         $dati = json_decode((string) $r['dati_json'], true);
         $this->assertSame('CSIS00001A', $dati['scuola']['codice']);
         $this->assertSame('csis00001a@pec.istruzione.it', $dati['scuola']['pec'], 'Titulus legge la PEC della scuola dai dati della compilazione');
+        $this->assertSame(self::CF, $dati['scuola']['cf'], 'e il codice fiscale, che vuole per il documento in partenza');
+        $this->assertSame(self::CF, (string) $this->db->valore("SELECT codice_fiscale FROM scuole WHERE codice = 'CSIS00001A'"), 'il codice fiscale scritto dall\'ufficio va nell\'anagrafe');
         $this->assertNotSame('', $dati['scuola']['denominazione']);
         $this->assertSame([], $this->mailer->inviate, 'nessuna email: né alla scuola né all\'ufficio');
     }
@@ -89,7 +94,7 @@ final class ConvenzioneRicevutaPerEmailTest extends FslBase
     {
         $id = $this->db->inserisci("INSERT INTO convenzioni_compilate (token, scuola_codice, email, dati_json, stato_iter) VALUES ('t1', 'CSIS00001A', 'ref@scuola.it', '{\"scuola\":{\"denominazione\":\"Liceo\"}}', '')");
 
-        $es = $this->servizio(ConvenzioneRicevutaPerEmail::class)->carica('CSIS00001A', $this->firmato(), $this->allegato(), '', 'admin@x.it');
+        $es = $this->servizio(ConvenzioneRicevutaPerEmail::class)->carica('CSIS00001A', $this->firmato(), $this->allegato(), '', 'admin@x.it', self::CF);
 
         $this->assertNull($es['errore']);
         $this->assertSame($id, $es['id']);
@@ -104,7 +109,7 @@ final class ConvenzioneRicevutaPerEmailTest extends FslBase
     {
         $this->db->esegui("INSERT INTO convenzioni_compilate (token, scuola_codice, email, dati_json, stato_iter) VALUES ('t1', 'CSIS00001A', 'ref@scuola.it', '{}', 'in_carico')");
 
-        $es = $this->servizio(ConvenzioneRicevutaPerEmail::class)->carica('CSIS00001A', $this->firmato(), $this->allegato(), '', 'admin@x.it');
+        $es = $this->servizio(ConvenzioneRicevutaPerEmail::class)->carica('CSIS00001A', $this->firmato(), $this->allegato(), '', 'admin@x.it', self::CF);
 
         $this->assertStringContainsString("già una convenzione nell'iter", (string) $es['errore']);
         $this->assertSame(1, (int) $this->db->valore('SELECT COUNT(*) FROM convenzioni_compilate'));
@@ -117,5 +122,20 @@ final class ConvenzioneRicevutaPerEmailTest extends FslBase
         $this->assertNotNull($s->carica('ZZZZ99999Z', $this->firmato(), $this->allegato(), '', 'admin@x.it')['errore']);
         $this->assertNotNull($s->carica('CSIS00001A', $this->firmato(), $this->allegato(), 'non-una-email', 'admin@x.it')['errore']);
         $this->assertSame(0, (int) $this->db->valore('SELECT COUNT(*) FROM convenzioni_compilate'));
+    }
+
+    public function testSenzaCodiceFiscaleNonCaricaMaSeLAnagrafeLoHaBasta(): void
+    {
+        $s = $this->servizio(ConvenzioneRicevutaPerEmail::class);
+
+        $this->assertStringContainsString('codice fiscale', (string) $s->carica('CSIS00001A', $this->firmato(), $this->allegato(), '', 'admin@x.it')['errore']);
+        $this->assertStringContainsString('codice meccanografico', (string) $s->carica('CSIS00001A', $this->firmato(), $this->allegato(), '', 'admin@x.it', 'CSIS00001A')['errore']);
+        $this->assertStringContainsString('controllo', (string) $s->carica('CSIS00001A', $this->firmato(), $this->allegato(), '', 'admin@x.it', '12345678901')['errore']);
+        $this->assertSame(0, (int) $this->db->valore('SELECT COUNT(*) FROM convenzioni_compilate'));
+
+        $this->db->esegui("UPDATE scuole SET codice_fiscale = ? WHERE codice = 'CSIS00001A'", [self::CF]);
+        $es = $this->servizio(ConvenzioneRicevutaPerEmail::class)->carica('CSIS00001A', $this->firmato(), $this->allegato(), '', 'admin@x.it');
+        $this->assertNull($es['errore']);
+        $this->assertSame(self::CF, json_decode((string) $this->riga('convenzioni_compilate', $es['id'])['dati_json'], true)['scuola']['cf']);
     }
 }

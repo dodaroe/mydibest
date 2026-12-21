@@ -161,7 +161,7 @@ final class EndpointRicercaTest extends DatabaseDiProva
         $r = $this->scuole()->risposta(Richiesta::finta('GET', '/cerca_scuole.php', ['dettaglio' => ' CSPS000001 ']));
         $d = json_decode($r->corpo(), true);
 
-        self::assertSame(['denominazione', 'codice', 'comune', 'indirizzo'], array_keys($d));
+        self::assertSame(['denominazione', 'codice', 'comune', 'indirizzo', 'cf'], array_keys($d));
         self::assertSame('CSPS000001', $d['codice']);
         self::assertStringContainsString('(Cosenza)', $d['comune']);
     }

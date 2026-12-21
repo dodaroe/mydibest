@@ -84,7 +84,7 @@ final class RivendicazioneTest extends FslBase
         $this->assertSame([], $o->proprietari($cc), 'senza email verificata nessuno è proprietario');
         $this->assertSame(1, (int) $cc['nascita_ok']);
         $this->assertNull($cc['rivendicata_il']);
-        $esito = $o->salva($cc, $o->contesto($cc), ['denominazione' => 'Istituto Galilei', 'codice' => 'CSIS00001A', 'dirigente' => 'Dott. Segreto', 'cf' => '12345678901', 'email' => 'anna@scuola.it',
+        $esito = $o->salva($cc, $o->contesto($cc), ['denominazione' => 'Istituto Galilei', 'codice' => 'CSIS00001A', 'dirigente' => 'Dott. Segreto', 'cf' => '12345678903', 'email' => 'anna@scuola.it',
             'att' => ["pr$p" => ['scelta' => 1, 'studenti' => '10', 'tutor' => 'Prof. Rossi']]], null);
         $this->assertSame([], $esito['errori']);
         $this->mailer->inviate = [];
@@ -114,7 +114,7 @@ final class RivendicazioneTest extends FslBase
         $this->assertSame(0, (int) $cc['nascita_ok']);
         // Anna scrive un dato nuovo
         $ctx = $o->contesto($cc);
-        $o->salva($cc, $ctx, ['denominazione' => 'Istituto Galilei', 'codice' => 'CSIS00001A', 'dirigente' => 'Dott. Riservato Di Anna', 'email' => 'anna@scuola.it',
+        $o->salva($cc, $ctx, ['cf' => '12345678903', 'denominazione' => 'Istituto Galilei', 'codice' => 'CSIS00001A', 'dirigente' => 'Dott. Riservato Di Anna', 'email' => 'anna@scuola.it',
             'att' => ["pr$prenotazioneAnonimo" => ['scelta' => 1, 'studenti' => '10', 'tutor' => 'Prof. Rossi']]], null);
         // il codice dell'anonimo: nessun token, niente dati (la risposta è quella di chi non è proprietario)
         $r = $o->apriDaCodice($this->codice($prenotazioneAnonimo), null);
@@ -407,7 +407,7 @@ final class RivendicazioneTest extends FslBase
         try {
             $this->assertTrue($o->apriDaCodice($this->codice($q))['riprova'], 'dal codice della prenotazione di nascita');
             $this->assertTrue($o->apriDaCodice($this->codice($r))['riprova'], 'dal codice di un\'altra prenotazione della stessa compilazione');
-            $esito = $o->salva($ccP, $o->contesto($ccP), ['denominazione' => 'CAMBIATO', 'att' => ["pr$q" => ['scelta' => 1]]], null);
+            $esito = $o->salva($ccP, $o->contesto($ccP), ['cf' => '12345678903', 'denominazione' => 'CAMBIATO', 'att' => ["pr$q" => ['scelta' => 1]]], null);
             $this->assertStringContainsString('qualche secondo', implode(' ', $esito['errori']), 'salva');
             $this->assertTrue($o->rinnova(['id' => $ccP['id'], 'scuola_codice' => null, 'prenotazione_id' => $q, 'stato_iter' => 'protocollata', 'email' => 'anna@scuola.it'])['riprova'], 'rinnova');
             $this->assertSame($prima, $this->riga('convenzioni_compilate', (int) $ccP['id']));

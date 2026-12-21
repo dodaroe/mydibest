@@ -11,6 +11,7 @@ $aMano = (bool) $s->grezzo('a_mano');
     <div class="sc-contatti">
         <?php if ($an->grezzo('pec') !== ''): ?><span><i class="fa fa-envelope-circle-check me-1" aria-hidden="true"></i>PEC <a href="mailto:<?php echo $an->pec; ?>"><?php echo $an->pec; ?></a></span><?php endif; ?>
         <?php if ($an->grezzo('email') !== ''): ?><span><i class="fa fa-envelope me-1" aria-hidden="true"></i><a href="mailto:<?php echo $an->email; ?>"><?php echo $an->email; ?></a></span><?php endif; ?>
+        <?php if ($an->grezzo('codice_fiscale') !== ''): ?><span><i class="fa fa-id-card me-1" aria-hidden="true"></i>C.F. <span class="font-monospace"><?php echo $an->codice_fiscale; ?></span></span><?php endif; ?>
         <?php if ($an->grezzo('telefono') !== ''): ?><span><i class="fa fa-phone me-1" aria-hidden="true"></i><a href="tel:<?php echo \App\Http\DatiVista::escapa(preg_replace('/[^0-9+]/', '', (string) $an->grezzo('telefono'))); ?>"><?php echo $an->telefono; ?></a></span><?php endif; ?>
         <?php $ind = $s->contatti_indicati; $haInd = $ind->grezzo('pec') !== '' || $ind->grezzo('email') !== '' || $ind->grezzo('telefono') !== ''; ?>
         <?php if ($ind->grezzo('pec') !== ''): ?><span><i class="fa fa-envelope-circle-check me-1" aria-hidden="true"></i>PEC <a href="mailto:<?php echo $ind->pec; ?>"><?php echo $ind->pec; ?></a> <small class="text-secondary">indicata dalla scuola</small></span><?php endif; ?>
@@ -23,6 +24,12 @@ $aMano = (bool) $s->grezzo('a_mano');
         <form method="POST" class="d-flex flex-wrap gap-2 align-items-end mt-1"><?php echo $d->grezzo('campoCsrf'); ?>
             <div class="flex-grow-1 sc-campo"><label class="form-label small fw-bold mb-1" for="scPec">PEC della scuola</label><input type="email" class="form-control form-control-sm" id="scPec" name="pec" maxlength="190" required value="<?php echo $an->pec; ?>" placeholder="codice@pec.istruzione.it"></div>
             <button type="submit" name="pec_scuola" value="1" class="btn btn-sm btn-outline-danger fw-bold">Salva la PEC</button></form></details>
+    <?php $senzaCf = $an->grezzo('codice_fiscale') === ''; ?>
+    <details id="cfScuola" class="mb-2"<?php echo $senzaCf ? ' open' : ''; ?>><summary class="small fw-bold<?php echo $senzaCf ? ' text-danger' : ''; ?>"><?php echo $senzaCf ? 'Scrivi il codice fiscale della scuola (serve per protocollare la convenzione)' : 'Modifica il codice fiscale della scuola'; ?></summary>
+        <form method="POST" class="d-flex flex-wrap gap-2 align-items-end mt-1"><?php echo $d->grezzo('campoCsrf'); ?>
+            <div class="flex-grow-1 sc-campo"><label class="form-label small fw-bold mb-1" for="scCf">Codice fiscale dell'istituto</label><input type="text" class="form-control form-control-sm font-monospace" id="scCf" name="codice_fiscale" maxlength="16" required pattern="\s*([0-9]{11}|[A-Za-z0-9]{16})\s*" value="<?php echo $an->codice_fiscale; ?>" placeholder="11 cifre, per esempio 80000000000">
+                <div class="form-text">Non è il codice meccanografico: lo trovi sul sito della scuola (in fondo alla pagina o in «Amministrazione trasparente»). Vale per l'istituto e tutte le sue sedi.</div></div>
+            <button type="submit" name="cf_scuola" value="1" class="btn btn-sm btn-outline-danger fw-bold">Salva il codice fiscale</button></form></details>
     <?php endif; ?>
 <?php else: ?>
     <p class="mb-2">Questa scuola è stata scritta a mano nel modulo di prenotazione e non ha un codice meccanografico. <a href="scuole.php">Abbinala all'anagrafe</a> per poterle avviare la convenzione.</p>

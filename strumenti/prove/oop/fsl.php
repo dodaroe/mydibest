@@ -52,7 +52,7 @@ prova(preg_match('/^[a-f0-9]{32}$/', (string)$tok98) && $online->tokenDaCodice('
 $cc98 = $online->perToken((string)$tok98);
 $ctx98 = $online->contesto($cc98);
 $EMAIL = [];
-$esito_on = $online->salva($cc98, $ctx98, ['denominazione' => 'Liceo Prova 98', 'dirigente' => 'Dott. Neri', 'email' => 'liceo98@example.org', 'att' => ['pr9893' => ['scelta' => 1, 'studenti' => '14', 'tutor' => 'Prof. Verdi']]], null);
+$esito_on = $online->salva($cc98, $ctx98, ['cf' => '12345678903', 'denominazione' => 'Liceo Prova 98', 'dirigente' => 'Dott. Neri', 'email' => 'liceo98@example.org', 'att' => ['pr9893' => ['scelta' => 1, 'studenti' => '14', 'tutor' => 'Prof. Verdi']]], null);
 // il link personale va solo all'email della compilazione (quella della prenotazione); quella scritta nel modulo resta nei dati per le comunicazioni
 prova($esito_on['errori'] === [] && count($EMAIL) === 1 && $EMAIL[0]['a'] === 'rosa98@example.org' && str_contains($EMAIL[0]['corpo'], 'convenzione_online.php?t=' . $tok98), "convenzione online: dati salvati e link per email (alla email della compilazione)");
 prova(($online->perToken((string)$tok98)['email'] ?? '') === 'rosa98@example.org' && (json_decode((string)$online->perToken((string)$tok98)['dati_json'], true)['scuola']['email'] ?? '') === 'liceo98@example.org', "convenzione online: l'email del modulo non cambia chi può aprire la compilazione");

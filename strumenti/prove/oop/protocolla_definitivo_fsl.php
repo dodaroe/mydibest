@@ -64,7 +64,7 @@ foreach ([$cart_def_pd, $cart_fir_pd] as $c) if (!is_dir($c)) mkdir($c, 0775, tr
 $file_pd = [$cart_def_pd . 'def98911.pdf' => "%PDF-1.4\n" . str_repeat('direttore ', 40), $cart_def_pd . 'def98912.pdf' => "%PDF-1.4\n" . str_repeat('direttore2 ', 40),
     $cart_fir_pd . 'all98911.pdf' => "%PDF-1.4\n" . str_repeat('allegato ', 40)];
 foreach ($file_pd as $p => $c) file_put_contents($p, $c);
-$dati_pd = $conn->real_escape_string(json_encode(['scuola' => ['denominazione' => 'Liceo Prova Definitivo', 'codice' => 'ZZDF98910X', 'cf' => '80001230789', 'indirizzo' => 'Via Def 1', 'comune' => 'Rende', 'pec' => 'liceo.def@pec.example.org', 'email' => 'liceo.def@example.org']]));
+$dati_pd = $conn->real_escape_string(json_encode(['scuola' => ['denominazione' => 'Liceo Prova Definitivo', 'codice' => 'ZZDF98910X', 'cf' => '80001230780', 'indirizzo' => 'Via Def 1', 'comune' => 'Rende', 'pec' => 'liceo.def@pec.example.org', 'email' => 'liceo.def@example.org']]));
 $d_def = \App\Fsl\Costanti::DIR_CONVENZIONI;
 $d_fir = \App\Fsl\Costanti::DIR_FIRMATE;
 $q("INSERT INTO convenzioni_compilate (id, token, scuola_codice, email, dati_json, stato_iter, file_firmato, file_allegato_scuola, file_definitivo, firmatario) VALUES

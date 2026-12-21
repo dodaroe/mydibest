@@ -270,7 +270,8 @@ require_once 'header.php';
                     <div class="row g-3">
                         <div class="col-md-8"><label class="form-label" for="pgDen">Denominazione dell'istituto</label><input class="form-control" id="pgDen" readonly placeholder="Compilata dalla scuola scelta sopra" aria-describedby="pgDenInfo"></div>
                         <div class="col-md-4"><label class="form-label" for="pgCodice">Codice meccanografico</label><input class="form-control font-monospace" id="pgCodice" name="codice" value="<?php echo $val('codice'); ?>" maxlength="20"></div>
-                        <div class="col-md-4"><label class="form-label" for="pgCf">Codice fiscale dell'istituto</label><input class="form-control font-monospace" id="pgCf" name="cf" value="<?php echo $val('cf'); ?>" maxlength="16" placeholder="11 cifre"></div>
+                        <div class="col-md-4"><label class="form-label" for="pgCf">Codice fiscale dell'istituto</label><input class="form-control font-monospace" id="pgCf" name="cf" value="<?php echo $val('cf'); ?>" maxlength="16" placeholder="11 cifre" aria-describedby="pgCfAiuto">
+                            <div class="form-text" id="pgCfAiuto">Non è il codice meccanografico: se non lo hai sotto mano lo scrivi nel modulo della convenzione, dove è obbligatorio.</div></div>
                         <div class="col-md-4"><label class="form-label" for="pgCom">Comune (provincia)</label><input class="form-control" id="pgCom" name="comune" value="<?php echo $val('comune'); ?>" maxlength="255"></div>
                         <div class="col-md-4"><label class="form-label" for="pgInd">Indirizzo</label><input class="form-control" id="pgInd" name="indirizzo" value="<?php echo $val('indirizzo'); ?>" maxlength="255"></div>
                         <div class="col-md-6"><label class="form-label" for="pgPec">PEC della scuola</label><input type="email" class="form-control" id="pgPec" name="pec" value="<?php echo $val('pec'); ?>" maxlength="255"></div>
@@ -335,9 +336,9 @@ require_once 'header.php';
 
         // Scuola scelta dall'anagrafe: se nel registro c'è una convenzione che copre tutto il periodo delle attività si risponde «Sì» da soli;
         // se ce n'è una che non lo copre, «No» (ne va stipulata una nuova). In ogni caso si precompilano i dati dell'istituto.
-        var auto = ['pgDen', 'pgCodice', 'pgCom', 'pgInd'];
+        var auto = ['pgDen', 'pgCodice', 'pgCom', 'pgInd', 'pgCf'];
         function riempi(d) {
-            var m = { pgDen: d && d.denominazione, pgCodice: d && d.codice, pgCom: d && d.comune, pgInd: d && d.indirizzo };
+            var m = { pgDen: d && d.denominazione, pgCodice: d && d.codice, pgCom: d && d.comune, pgInd: d && d.indirizzo, pgCf: d && d.cf };
             auto.forEach(function (id) {
                 var c = document.getElementById(id); if (!c) return;
                 if (d) { c.value = m[id] || ''; c.dataset.auto = '1'; c.readOnly = (id === 'pgDen'); }

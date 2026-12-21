@@ -103,7 +103,7 @@ final class SchedaScuolaFsl
                 'denominazione' => Testi::maiuscoleScuola((string) $anagrafe['denominazione']), 'comune' => Testi::maiuscoleScuola((string) $anagrafe['comune']),
                 'provincia' => Testi::maiuscoleScuola((string) $anagrafe['provincia']), 'tipo' => (string) $anagrafe['tipo'],
                 'indirizzo' => trim(Testi::maiuscoleScuola((string) $anagrafe['indirizzo']) . ((string) $anagrafe['cap'] !== '' ? ', ' . $anagrafe['cap'] : '')),
-                'pec' => (string) $anagrafe['pec'], 'email' => (string) $anagrafe['email'], 'telefono' => (string) ($anagrafe['telefono'] ?? ''),
+                'pec' => (string) $anagrafe['pec'], 'codice_fiscale' => (string) ($anagrafe['codice_fiscale'] ?? ''), 'email' => (string) $anagrafe['email'], 'telefono' => (string) ($anagrafe['telefono'] ?? ''),
             ] : null,
             'contatti_indicati' => $this->contattiIndicati($anagrafe, $compilazioni, $prenotazioni['tutte']),
             'sedi' => array_map(static fn (array $s): array => ['codice' => (string) $s['codice'], 'nome' => Testi::etichettaScuola($s), 'principale' => $s['codice'] === ($anagrafe['codice'] ?? '')], $sedi),

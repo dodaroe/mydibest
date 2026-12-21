@@ -100,7 +100,7 @@ final class AzioniScuolaFsl
             'allegato_accetta', 'allegato_rifiuta' => $this->appartiene->allegato((int) $r->post('allegato_id', 0), $istituto),
             'conv_salva' => $this->appartiene->codiceScuola(AzioniRegistro::scuolaDelModulo($r), $istituto)
                 && ((int) $r->post('conv_id', 0) === 0 || $this->appartiene->convenzione((int) $r->post('conv_id', 0), $istituto)),
-            'docente_salva', 'avvia_conferma', 'pec_scuola', 'cv_ricevuta_email' => $istituto !== '',
+            'docente_salva', 'avvia_conferma', 'pec_scuola', 'cf_scuola', 'cv_ricevuta_email' => $istituto !== '',
             default => true,
         };
     }

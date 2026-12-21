@@ -84,7 +84,7 @@ prova(in_array($rr['codice'], [302, 303], true) && $n_pr === 0 && str_contains($
 $rr = $http('/mydibest/programma_fsl.php', ['csrf_token' => 'sbagliato'] + $dati_conf, $jar_prg);
 prova($rr['codice'] === 403, "conferma: token CSRF sbagliato respinto");
 $dati_conf['dirigente'] = 'Dott.ssa Anna Preside';
-$dati_conf['cf'] = '12345678901';
+$dati_conf['cf'] = '12345678903';
 // Il logo della scuola è obbligatorio (serve per l'Allegato A)
 $rr = $http('/mydibest/programma_fsl.php', ['csrf_token' => $csrf_prg('/mydibest/programma_fsl.php')] + $dati_conf, $jar_prg);
 $r = $http('/mydibest/programma_fsl.php', null, $jar_prg);

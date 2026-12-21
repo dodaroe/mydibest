@@ -934,6 +934,11 @@ final class Definizioni
     public static function colonne(): array
     {
     return [
+        // v181: codice fiscale dell'istituto (lo scrive l'ufficio dalla scheda della scuola o la scuola nel modulo della convenzione; il file del Ministero
+        // non lo ha e l'importazione non lo tocca). Titulus lo vuole per il destinatario di un documento in partenza (la convenzione FSL alla firma)
+        'scuole' => [
+            'codice_fiscale' => "ADD COLUMN codice_fiscale VARCHAR(16) NOT NULL DEFAULT '' AFTER pec",
+        ],
         // v157: dove si firma: «pagina» = sul sito di U-Sign (come prima), «qui» = dentro il portale con l'SDK di Cineca (processo sincrono, non assegnato)
         'firma_remota_processi' => [
             'modo' => "ADD COLUMN modo ENUM('pagina','qui') NOT NULL DEFAULT 'pagina'",

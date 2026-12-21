@@ -90,7 +90,7 @@ final class CompilazioneUnicaTest extends FslBase
         $p = $this->pren($turno, ['email' => $email, 'nome' => 'Anna', 'cognome' => 'Rossi']);
         $o = $this->online();
         $cc = $o->perToken((string) $o->tokenDaCodice($this->codice($p)));
-        $esito = $o->salva($cc, $o->contesto($cc), ['denominazione' => 'Istituto Galilei', 'codice' => 'CSIS00001A', 'dirigente' => $dirigente, 'cf' => '12345678901', 'email' => $email,
+        $esito = $o->salva($cc, $o->contesto($cc), ['denominazione' => 'Istituto Galilei', 'codice' => 'CSIS00001A', 'dirigente' => $dirigente, 'cf' => '12345678903', 'email' => $email,
             'att' => ["pr$p" => ['scelta' => 1, 'studenti' => '10', 'tutor' => 'Prof. Rossi']]], null);
         $this->assertSame([], $esito['errori']);
         $this->mailer->inviate = [];
@@ -224,7 +224,7 @@ final class CompilazioneUnicaTest extends FslBase
         $il = (string) json_decode((string) $this->riga('convenzioni_compilate', (int) $cc['id'])['dati_json'], true)['attivita'][0]['il'];
 
         // il modulo (aperto prima) non conosce $b: salvare non la toglie
-        $o->salva($cc, $ctx, ['denominazione' => 'Istituto Galilei', 'dirigente' => 'Dott. Segreto', 'email' => 'anna@scuola.it', 'att' => ["pr$a" => ['scelta' => 1, 'studenti' => '12']]], null);
+        $o->salva($cc, $ctx, ['cf' => '12345678903', 'denominazione' => 'Istituto Galilei', 'dirigente' => 'Dott. Segreto', 'email' => 'anna@scuola.it', 'att' => ["pr$a" => ['scelta' => 1, 'studenti' => '12']]], null);
 
         $riga = $this->riga('convenzioni_compilate', (int) $cc['id']);
         $this->assertSame([$a, $b], $this->idAttivita($riga));
@@ -395,7 +395,7 @@ final class CompilazioneUnicaTest extends FslBase
 
         // Quella nata da Carlo non è mai stata compilata (vuota): non occupa la scuola, chi arriva dopo ne apre una sua (S2).
         // Appena Carlo la compila, diventa «in corso» e Anna (altra email, anche scritta uguale a quella della vecchia) non la apre: l'attività resta da confermare
-        $o->salva($altro, $o->contesto($altro), ['denominazione' => 'Galilei', 'dirigente' => 'Dott. Neri', 'email' => 'carlo@altra.it', 'att' => ['pr' . $altro['prenotazione_id'] => ['scelta' => 1, 'studenti' => '4']]], null);
+        $o->salva($altro, $o->contesto($altro), ['cf' => '12345678903', 'denominazione' => 'Galilei', 'dirigente' => 'Dott. Neri', 'email' => 'carlo@altra.it', 'att' => ['pr' . $altro['prenotazione_id'] => ['scelta' => 1, 'studenti' => '4']]], null);
         $this->mailer->inviate = [];
         $this->assertSame(['token' => null, 'segnalata' => true, 'riprova' => false], $o->apriDaCodice($this->codice($this->pren(201, ['email' => 'anna@scuola.it']))));
         $this->assertSame(2, $this->nCompilazioni());

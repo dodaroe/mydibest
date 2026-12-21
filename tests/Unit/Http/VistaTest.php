@@ -362,7 +362,7 @@ final class VistaTest extends TestCase
         $inTitulus = ['id' => 6, 'stato_iter' => 'in_titulus', 'fase_titulus' => 'iter', 'titulus' => ['stato' => 'in_approvazione', 'numero' => '', 'il' => '2026-10-01 10:00:00'],
             'iter_titulus' => ['stato' => 'da_controllare', 'motivo' => $cattivo, 'numero' => $cattivo, 'il' => '2026-10-01 10:00:00']] + $iter;
         $scheda = ['chiave' => 'CSIS00001A', 'codice' => 'CSIS00001A', 'a_mano' => false, 'in_anagrafe' => true, 'nome' => $cattivo,
-            'anagrafe' => ['denominazione' => $cattivo, 'comune' => $cattivo, 'provincia' => 'Cs', 'tipo' => 'Liceo', 'indirizzo' => $cattivo, 'pec' => 'p@pec.example.org', 'email' => 'e@example.org', 'telefono' => '0984 49 00'],
+            'anagrafe' => ['denominazione' => $cattivo, 'comune' => $cattivo, 'provincia' => 'Cs', 'tipo' => 'Liceo', 'indirizzo' => $cattivo, 'pec' => 'p@pec.example.org', 'codice_fiscale' => $cattivo, 'email' => 'e@example.org', 'telefono' => '0984 49 00'],
             'sedi' => [['codice' => 'CSIS00001A', 'nome' => $cattivo, 'principale' => true], ['codice' => 'CSPS00001A', 'nome' => 'Sede', 'principale' => false]],
             'iter_aperti' => [$iter, $inTitulus], 'registrate' => [['id' => 7, 'protocollo' => '0003', 'protocollo_data' => '2026-10-02', 'protocollo_ingresso' => '0002', 'protocollo_ingresso_data' => '2026-10-01', 'convenzione_id' => 1, 'scuola_nome' => $cattivo,
                 'files' => $fileConv, 'originale_stato' => 'impronta', 'originale_avviso' => $cattivo, 'originale_tentativi' => 2,

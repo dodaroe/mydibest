@@ -227,16 +227,18 @@ final class DocumentiEValutazioniTest extends FslBase
         $this->assertSame('ABC', $senza['s']['dir_cf']);
         $this->assertSame([], $this->mailer->inviate);
 
-        $grande = $o->salva($cc, $ctx, ['denominazione' => 'L', 'dirigente' => 'D', 'att' => ["pr$p" => ['scelta' => 1]]], ['error' => UPLOAD_ERR_OK, 'size' => 3 * 1024 * 1024, 'name' => 'l.png', 'tmp_name' => '/x']);
+        $grande = $o->salva($cc, $ctx, ['cf' => '12345678903', 'denominazione' => 'L', 'dirigente' => 'D', 'att' => ["pr$p" => ['scelta' => 1]]], ['error' => UPLOAD_ERR_OK, 'size' => 3 * 1024 * 1024, 'name' => 'l.png', 'tmp_name' => '/x']);
         $this->assertSame(['Il logo supera 2 MB.'], $grande['errori']);
 
-        $post = ['denominazione' => 'Liceo <Galilei>', 'codice' => 'csis00001a', 'dirigente' => 'Prof.ssa Neri', 'data_nascita' => '1970-02-03', 'pec' => 'liceo@pec.it', 'email' => 'nuova@prova.it',
+        $post = ['cf' => ' 1234 5678 903 ', 'denominazione' => 'Liceo <Galilei>', 'codice' => 'csis00001a', 'dirigente' => 'Prof.ssa Neri', 'data_nascita' => '1970-02-03', 'pec' => 'liceo@pec.it', 'email' => 'nuova@prova.it',
             'att' => ["pr$p" => ['scelta' => 1, 'studenti' => '900', 'tutor' => ' Prof. Bianchi '], 'ev10' => ['scelta' => 1, 'studenti' => '9'], 'ev999' => ['scelta' => 1], 'pr999' => ['scelta' => 1], "pr{$p}x" => []]];
         $this->assertSame([], $o->salva($cc, $ctx, $post, null)['errori']);
         $r = $this->riga('convenzioni_compilate', (int) $cc['id']);
         $dati = json_decode($r['dati_json'], true);
         $this->assertSame('Liceo <Galilei>', $dati['scuola']['denominazione']);
         $this->assertSame('CSIS00001A', $dati['scuola']['codice']);
+        $this->assertSame('12345678903', $dati['scuola']['cf'], 'il codice fiscale si salva pulito (senza spazi)');
+        $this->assertSame('12345678903', (string) $this->db->valore("SELECT codice_fiscale FROM scuole WHERE codice = 'CSPS00001A'"), 'e va nell\'anagrafe, che non l\'aveva');
         $this->assertSame([['pr' => $p, 'studenti' => 500, 'tutor' => 'Prof. Bianchi'], ['ev' => 10, 'studenti' => 9, 'tutor' => '']], array_map(static fn (array $a): array => array_diff_key($a, ['il' => 1]), $dati['attivita']), 'attività sconosciute scartate, studenti al massimo 500');
         $this->assertNotEmpty($dati['attivita'][0]['il'], 'ogni voce porta il momento in cui è stata aggiunta (per «attività aggiunte dopo la firma»)');
         $this->assertSame('anna@prova.it', $r['email'], "l'email della compilazione non cambia dal modulo: il link personale va solo a chi l'ha aperta");
@@ -260,7 +262,7 @@ final class DocumentiEValutazioniTest extends FslBase
         $p = $this->pren(200);
         $o = $this->servizio(ServizioConvenzioneOnline::class);
         $cc = $o->perToken((string) $o->tokenDaCodice('FS-1'));
-        $o->salva($cc, $o->contesto($cc), ['denominazione' => 'Liceo Prova', 'codice' => 'CSIS00001A', 'dirigente' => 'Dott. Neri', 'att' => ["pr$p" => ['scelta' => 1, 'studenti' => '11', 'tutor' => 'Prof.ssa Verdi']]], null);
+        $o->salva($cc, $o->contesto($cc), ['cf' => '12345678903', 'denominazione' => 'Liceo Prova', 'codice' => 'CSIS00001A', 'dirigente' => 'Dott. Neri', 'att' => ["pr$p" => ['scelta' => 1, 'studenti' => '11', 'tutor' => 'Prof.ssa Verdi']]], null);
         $this->db->esegui('UPDATE convenzioni_compilate SET protocollo = ?, protocollo_data = ? WHERE id = ?', ['88/2026', '2026-10-07', (int) $cc['id']]);   // il protocollo che i documenti Word riportano
 
         $cc = $o->perToken((string) $cc['token']);

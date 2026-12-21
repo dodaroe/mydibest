@@ -108,7 +108,7 @@ $_SESSION['captcha_pren']['c0'] = ['r' => 3, 't' => time() - 10];
 $n_email_e18 = count($EMAIL);
 $e = $prg->conferma($rid('Anna', 'Docente', 'docente989@prg989.example.org', $base_post([
     'email_conferma' => 'docente989@prg989.example.org', 'custom_scuola' => 'Istituto Fuori Elenco 989', 'convenzione' => 'no', 'captcha_id' => 'c0', 'captcha_risposta' => '3',
-    'dirigente' => 'Dott.ssa Maria Dirigente989', 'cf' => '12345678901', 'pec' => 'scuola989@pec.example.org', 'comune' => 'Cosenza (CS)', 'indirizzo' => 'Via Fuori 989',
+    'dirigente' => 'Dott.ssa Maria Dirigente989', 'cf' => '12345678903', 'pec' => 'scuola989@pec.example.org', 'comune' => 'Cosenza (CS)', 'indirizzo' => 'Via Fuori 989',
     'email' => 'referente@prg989.example.org',
 ])));
 prova($e->errori && !$e->voci && !$e->prenotato() && str_contains(implode(' ', $e->errori), 'Passato989') && str_contains(implode(' ', $e->errori), 'già conclusa') && str_contains(implode(' ', $e->errori), 'toglila dal programma'),
@@ -123,7 +123,7 @@ $_SESSION['captcha_pren']['c1'] = ['r' => 7, 't' => time() - 10];
 $n_email = count($EMAIL);
 $post_ok = $base_post([
     'email_conferma' => 'docente989@prg989.example.org', 'custom_scuola' => 'Istituto Fuori Elenco 989', 'convenzione' => 'no', 'captcha_id' => 'c1', 'captcha_risposta' => '7',
-    'dirigente' => 'Dott.ssa Maria Dirigente989', 'cf' => '12345678901', 'pec' => 'scuola989@pec.example.org', 'comune' => 'Cosenza (CS)', 'indirizzo' => 'Via Fuori 989',
+    'dirigente' => 'Dott.ssa Maria Dirigente989', 'cf' => '12345678903', 'pec' => 'scuola989@pec.example.org', 'comune' => 'Cosenza (CS)', 'indirizzo' => 'Via Fuori 989',
     'email' => 'referente@prg989.example.org', 'docente' => [98912 => 'Prof. Luisa Tutor989', 98913 => ''],
 ]);
 $e = $prg->conferma($rid('Anna', 'Docente', 'docente989@prg989.example.org', $post_ok));
@@ -189,7 +189,7 @@ $doc = $conv->scarica('allegato_pdf', $cc, $ctx);
 $pdf = $doc ? (string)file_get_contents($doc['file']) : '';
 $tp = $testo_pdf($pdf);
 prova($doc && str_starts_with($pdf, '%PDF-') && str_ends_with($doc['nome'], '.pdf') && str_contains($doc['nome'], 'Allegato_A_FSL_'), "Allegato A: PDF generato", $doc['nome'] ?? 'nessun documento');
-prova(str_contains($tp, 'Istituto') && str_contains($tp, 'Fuori') && str_contains($tp, 'Dott.ssa') && str_contains($tp, 'Dirigente989') && str_contains($tp, 'Via') && str_contains($tp, '12345678901'), "Allegato A: i dati dell'istituto e del Dirigente");
+prova(str_contains($tp, 'Istituto') && str_contains($tp, 'Fuori') && str_contains($tp, 'Dott.ssa') && str_contains($tp, 'Dirigente989') && str_contains($tp, 'Via') && str_contains($tp, '12345678903'), "Allegato A: i dati dell'istituto e del Dirigente");
 prova(str_contains($tp, 'Biodiversita989') && str_contains($tp, 'Geologia989') && !str_contains($tp, 'Chimica989'), "Allegato A: le attività prenotate (non quella rimasta nel programma)");
 prova(str_contains($tp, 'Modulo') && str_contains($tp, 'Alfa989') && str_contains($tp, 'Obiettivo') && str_contains($tp, '989') && str_contains($tp, 'Conoscenza') && str_contains($tp, 'Competenza') && str_contains($tp, 'Primo') && str_contains($tp, 'punto'),
     "Allegato A: percorso, obiettivi, conoscenze, competenze e descrizione con gli elenchi");
@@ -216,7 +216,7 @@ prova($doc_all && str_contains($leggi_docx($doc_all['file']), 'Biodiversita989')
 @unlink($doc_all['file'] ?? '');
 
 // Salvataggio dal modulo della convenzione: i dati propri del programma non si perdono
-$ris = $conv->salva($cc, $ctx, ['denominazione' => 'Istituto Fuori Elenco 989', 'dirigente' => 'Dott.ssa Maria Dirigente989', 'att' => ['pr' . $dati_cc['attivita'][0]['pr'] => ['scelta' => '1', 'studenti' => '16', 'tutor' => 'Prof. Nuovo'], 'pr' . $dati_cc['attivita'][1]['pr'] => ['studenti' => '5', 'tutor' => '']]], null); // il modulo vero manda anche le attività deselezionate (senza «scelta»)
+$ris = $conv->salva($cc, $ctx, ['cf' => '12345678903', 'denominazione' => 'Istituto Fuori Elenco 989', 'dirigente' => 'Dott.ssa Maria Dirigente989', 'att' => ['pr' . $dati_cc['attivita'][0]['pr'] => ['scelta' => '1', 'studenti' => '16', 'tutor' => 'Prof. Nuovo'], 'pr' . $dati_cc['attivita'][1]['pr'] => ['studenti' => '5', 'tutor' => '']]], null); // il modulo vero manda anche le attività deselezionate (senza «scelta»)
 $dati_dopo = json_decode((string)($conv->perToken((string)$tok_cc)['dati_json'] ?? ''), true) ?: [];
 prova(!$ris['errori'] && ($dati_dopo['origine'] ?? '') === 'programma' && ($dati_dopo['convenzione'] ?? '') === 'no' && count($dati_dopo['attivita']) === 1 && $dati_dopo['attivita'][0]['studenti'] === 16, "convenzione online: correggendo i dati restano le informazioni del programma", json_encode($ris['errori']));
 

@@ -535,7 +535,7 @@ final class ConvenzioneFirmataTest extends FslBase
         $this->assertSame(0, (int) $this->db->valore('SELECT COUNT(*) FROM titulus_invii'));
         $this->assertSame($prima, $this->pdfIn(Costanti::DIR_FIRMATE));
 
-        $this->db->esegui('UPDATE convenzioni_compilate SET dati_json = ? WHERE id = ?', ['{"scuola":{"denominazione":"Liceo Galilei","codice":"CSIS00001A","cf":"80001230789","pec":"liceo@pec.it","indirizzo":"Via Roma 1","comune":"Cosenza"}}', $id]);
+        $this->db->esegui('UPDATE convenzioni_compilate SET dati_json = ? WHERE id = ?', ['{"scuola":{"denominazione":"Liceo Galilei","codice":"CSIS00001A","cf":"80001230780","pec":"liceo@pec.it","indirizzo":"Via Roma 1","comune":"Cosenza"}}', $id]);
         $this->assertStringContainsString('collegamento tentato', (string) $definitivo->protocolla($id, $this->dati(), '', 'admin@x.it', 1, "%PDF-1.7\nnuovo")['errore'], 'con i file buoni la richiesta parte');
         $this->assertSame(1, $fabbrica->chiamate);
         $this->assertSame('firmata_direttore', $this->riga('convenzioni_compilate', $id)['stato_iter']);

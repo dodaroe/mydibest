@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Fsl;
 
+use App\Anagrafi\ServizioScuole;
 use Unical\Titulus\AllegatoTitulus;
 use App\Protocollo\InvioProtocollo;
 use App\Protocollo\RichiestaProtocollo;
@@ -25,6 +26,7 @@ final class ProtocollaDefinitivaFslInTitulus
         private ServizioConvenzioneFirmata $iter,
         private InvioProtocollo $invio,
         private ?OriginaleDaTitulus $originale = null,
+        private ?ServizioScuole $scuole = null,
     ) {
     }
 
@@ -89,7 +91,10 @@ final class ProtocollaDefinitivaFslInTitulus
             }
             $allegati[] = $a;
         }
-        $scuola = ProtocollaConvenzioneInTitulus::datiScuola($cc);
+        $scuola = ProtocollaConvenzioneInTitulus::datiScuola($cc, $this->scuole?->codiceFiscale((string) ($cc['scuola_codice'] ?? '')) ?? '');
+        if ($scuola['esterno']['codice_fiscale'] === '') {
+            return $ko('Manca il codice fiscale della scuola, che Titulus vuole per il destinatario: scrivilo in cima alla scheda («Scrivi il codice fiscale della scuola») e premi di nuovo.');
+        }
         $richiesta = new RichiestaProtocollo(
             applicaA: self::CONTESTO,
             oggetto: 'Convenzione di Formazione Scuola Lavoro firmata dal Direttore - ' . ($scuola['denominazione'] !== '' ? $scuola['denominazione'] : 'scuola') . ($scuola['codice'] !== '' ? ' (' . $scuola['codice'] . ')' : ''),

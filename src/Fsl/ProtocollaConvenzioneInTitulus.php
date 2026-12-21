@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Fsl;
 
+use App\Anagrafi\ServizioScuole;
 use Unical\Titulus\AllegatoTitulus;
 use App\Protocollo\InvioProtocollo;
 use App\Protocollo\RichiestaProtocollo;
@@ -24,6 +25,7 @@ final class ProtocollaConvenzioneInTitulus
         private ConvenzioneCompilataRepository $compilate,
         private ServizioConvenzioneFirmata $iter,
         private InvioProtocollo $invio,
+        private ?ServizioScuole $scuole = null,
     ) {
     }
 
@@ -101,11 +103,13 @@ final class ProtocollaConvenzioneInTitulus
 
     /**
      * Chi scrive (la scuola) come lo vuole Titulus: nome, codice fiscale, PEC o email, indirizzo; più la denominazione e il codice meccanografico per l'oggetto.
+     * Il codice fiscale è quello dell'anagrafe (scritto dall'ufficio nella scheda della scuola) se c'è, altrimenti quello del modulo della convenzione.
      *
      * @param array<string, mixed> $cc riga di convenzioni_compilate
+     * @param string $cfAnagrafe il codice fiscale della scuola nell'anagrafe (ServizioScuole::codiceFiscale), '' se non c'è
      * @return array{denominazione: string, codice: string, esterno: array<string, string>}
      */
-    public static function datiScuola(array $cc): array
+    public static function datiScuola(array $cc, string $cfAnagrafe = ''): array
     {
         $dati = json_decode((string) ($cc['dati_json'] ?? ''), true) ?: [];
         $s = $dati['scuola'] ?? [];
@@ -115,7 +119,7 @@ final class ProtocollaConvenzioneInTitulus
         return [
             'denominazione' => $denominazione, 'codice' => (string) ($s['codice'] ?? ''),
             'esterno' => [
-                'nome' => $denominazione, 'codice_fiscale' => (string) ($s['cf'] ?? ''),
+                'nome' => $denominazione, 'codice_fiscale' => trim($cfAnagrafe) !== '' ? trim($cfAnagrafe) : ServizioScuole::pulisciCodiceFiscale((string) ($s['cf'] ?? '')),
                 'email' => (string) (($s['pec'] ?? '') ?: ($s['email'] ?? '') ?: ($cc['email'] ?? '')), 'indirizzo' => $indirizzo,
             ],
         ];
@@ -126,7 +130,7 @@ final class ProtocollaConvenzioneInTitulus
      */
     private function richiesta(int $id, array $cc, ?int $utenteId): RichiestaProtocollo|string
     {
-        $scuola = self::datiScuola($cc);
+        $scuola = self::datiScuola($cc, $this->scuole?->codiceFiscale((string) ($cc['scuola_codice'] ?? '')) ?? '');
         $denominazione = $scuola['denominazione'];
         $principale = $this->file($id, 'scuola');
         if ($principale === null) {

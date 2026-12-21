@@ -71,6 +71,9 @@ $avvio = static function (\App\Http\DatiVista $d, string $csrf): string {
                 <input type="file" name="file_convenzione_email" id="scReConv" class="form-control form-control-sm" accept=".pdf,application/pdf" required></div>
             <div class="col-md-6"><label class="form-label small fw-bold mb-1" for="scReAll">Allegato A (PDF, anche senza firma)</label>
                 <input type="file" name="file_allegato_email" id="scReAll" class="form-control form-control-sm" accept=".pdf,application/pdf" required></div>
+            <div class="col-md-6 sc-campo"><label class="form-label small fw-bold mb-1" for="scReCf">Codice fiscale dell'istituto <span class="text-danger">*</span></label>
+                <input type="text" name="codice_fiscale" id="scReCf" class="form-control form-control-sm font-monospace" maxlength="16" required pattern="\s*([0-9]{11}|[A-Za-z0-9]{16})\s*" autocomplete="off" placeholder="11 cifre" value="<?php echo $s->grezzo('anagrafe') !== null ? $s->anagrafe->codice_fiscale : ''; ?>">
+                <div class="form-text">Titulus lo vuole per protocollare la convenzione. Non è il codice meccanografico: è scritto nella convenzione firmata.</div></div>
             <div class="col-md-6 sc-campo"><label class="form-label small fw-bold mb-1" for="scReEmail">Email del referente della scuola (facoltativa)</label>
                 <input type="email" name="email_referente" id="scReEmail" class="form-control form-control-sm" maxlength="255" autocomplete="off" placeholder="referente@scuola.edu.it">
                 <div class="form-text">Riceverà gli avvisi a convenzione registrata. Adesso non parte nessuna email.</div></div>
