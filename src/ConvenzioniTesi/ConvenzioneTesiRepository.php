@@ -287,10 +287,10 @@ final class ConvenzioneTesiRepository
         return Righe::testo($this->db->righe('SELECT * FROM convenzioni_tesi WHERE stato = ? AND originale_stato IN (\'mancante\', \'impronta\') AND originale_tentativi < 8 AND (originale_il IS NULL OR originale_il <= NOW() - INTERVAL 20 HOUR) ORDER BY id', [Costanti::PROTOCOLLATA]));
     }
 
-    /** Il documento protocollato caricato a mano dall'ufficio. */
-    public function salvaProtocollato(int $id, string $percorso): void
+    /** Il documento protocollato: $origine «mano» = caricato dall'ufficio, «copia» = copia stampigliata dal portale. */
+    public function salvaProtocollato(int $id, string $percorso, string $origine = 'mano'): void
     {
-        $this->db->esegui('UPDATE convenzioni_tesi SET file_protocollato = ?, protocollato_origine = \'mano\', aggiornata_il = NOW() WHERE id = ?', [$percorso, $id]);
+        $this->db->esegui('UPDATE convenzioni_tesi SET file_protocollato = ?, protocollato_origine = ?, aggiornata_il = NOW() WHERE id = ?', [$percorso, $origine === 'copia' ? 'copia' : 'mano', $id]);
     }
 
     /** Perché il protocollo automatico non è andato ('' = tutto a posto): lo legge solo l'ufficio. */

@@ -13,6 +13,7 @@ use App\Infrastructure\Pdf\MessaggiFirma;
 use App\Infrastructure\Pdf\VerificaFirme;
 use App\Infrastructure\Storage\Upload;
 use App\Protocollo\ProtocolloRepository;
+use App\Protocollo\Stampigliatura;
 use App\Tutorato\VerificaPdfFirmato;
 use App\Uffici\Direzione;
 use App\Uffici\UfficiRepository;
@@ -1067,10 +1068,13 @@ final class ServizioConvenzioniTesi
                 return $errore;
             }
             $c = $this->conv->perId($id) ?: $c;
+            // Titulus restituisce il file senza stampigliatura: per l'azienda vale la copia con il numero (se il PDF lo permette). Il file confermato
+            // a mano dall'ufficio resta com'è.
+            $copia = $aMano ? null : $this->copiaTimbrata($pdf, (string) $numeri['protocollo'], (string) $numeri['data'] ?: null);
             $errore = $this->completa($id, [
                 'protocollo' => (string) $numeri['protocollo'], 'protocollo_data' => (string) $numeri['data'],
                 'valida_dal' => (string) ($c['valida_dal'] ?? ''), 'valida_al' => (string) ($c['valida_al'] ?? ''),
-            ], $pdf, null, $aMano ? 'mano' : 'titulus');
+            ], $copia ?? $pdf, null, $aMano ? 'mano' : ($copia !== null ? 'copia' : 'titulus'));
             if ($errore !== null) {
                 return 'La convenzione non si è registrata: ' . $errore;
             }
@@ -1323,6 +1327,15 @@ final class ServizioConvenzioniTesi
         if ($errore !== null) {
             return $errore;
         }
+        // Senza un PDF (né ora né prima dall'ufficio) il documento protocollato è una COPIA del PDF del Direttore con la stampigliatura del numero, dato da
+        // Titulus o scritto a mano, e la scritta «copia per consultazione»; se il PDF non lo permette resta quello del Direttore. Il PDF firmato non si modifica.
+        if ($pdf === '' && !$this->haProtocollatoAMano($c)) {
+            $copia = $this->copiaTimbrata((string) $this->contenutoColonna($c, 'file_definitivo', Costanti::DIR_DEFINITIVE), $protocollo, $ok($dati['protocollo_data'] ?? null));
+            if ($copia !== null) {
+                $pdf = $copia;
+                $origine = 'copia';
+            }
+        }
         $percorso = null;
         if ($pdf !== '') {
             if (strncmp($pdf, '%PDF-', 5) !== 0 || strlen($pdf) > Costanti::MAX_FILE) {
@@ -1531,8 +1544,66 @@ final class ServizioConvenzioniTesi
         if ($pdf === '' || strncmp($pdf, '%PDF-', 5) !== 0 || strlen($pdf) > Costanti::MAX_FILE) {
             return 'Il documento protocollato deve essere un PDF fino a ' . (Costanti::MAX_FILE / 1048576) . ' MB.';
         }
+
+        return $this->mettiProtocollato($id, $pdf, 'mano');
+    }
+
+    /**
+     * «Crea la copia timbrata» per una convenzione già registrata senza (numero scritto a mano, firma in Titulus, registrata prima di questa funzione): la copia
+     * del PDF firmato con la stampigliatura del numero e della data di protocollo diventa il documento protocollato, quello che vede l'azienda. Il PDF firmato
+     * non si tocca; un documento caricato dall'ufficio vale più della copia e non si sostituisce.
+     */
+    public function creaCopiaTimbrata(int $id): ?string
+    {
+        $c = $this->conv->perId($id);
+        if (!$c || (string) $c['stato'] !== Costanti::PROTOCOLLATA) {
+            return 'La copia timbrata si crea per una convenzione già protocollata e registrata.';
+        }
+        if (!self::puoTimbrare($c)) {
+            return (string) $c['protocollato_origine'] === 'copia' ? 'La copia timbrata c\'è già.' : 'C\'è già il documento protocollato caricato dall\'ufficio: vale quello.';
+        }
+        $firmato = $this->contenutoColonna($c, 'file_definitivo', Costanti::DIR_DEFINITIVE) ?? $this->contenutoColonna($c, 'file_originale', Costanti::DIR_DEFINITIVE);
+        if ($firmato === null) {
+            return 'Il PDF firmato non si legge: carica il documento protocollato scaricato da Titulus.';
+        }
+        $copia = $this->copiaTimbrata($firmato, (string) $c['protocollo'], (string) ($c['protocollo_data'] ?? '') ?: null);
+        if ($copia === null) {
+            return 'Questo PDF non permette di aggiungere la stampigliatura: carica il documento protocollato scaricato da Titulus.';
+        }
+
+        return $this->mettiProtocollato($id, $copia, 'copia');
+    }
+
+    /**
+     * Si può creare la copia timbrata? Sì se la convenzione è registrata e il documento protocollato manca o è il file di Titulus senza stampigliatura.
+     *
+     * @param array<string, mixed> $c
+     */
+    public static function puoTimbrare(array $c): bool
+    {
+        return (string) ($c['stato'] ?? '') === Costanti::PROTOCOLLATA && (string) ($c['origine'] ?? '') !== 'archivio'
+            && (empty($c['file_protocollato']) || (string) ($c['protocollato_origine'] ?? '') === 'titulus');
+    }
+
+    /**
+     * La copia del PDF firmato con la stampigliatura di protocollo («UCALPRG Prot. n. … del … - copia per consultazione»), null se il PDF non lo permette
+     * o se la copia non ha più le firme. Il PDF firmato non si modifica: la stampigliatura è un aggiornamento in coda.
+     */
+    private function copiaTimbrata(string $firmato, string $numero, ?string $dataIso): ?string
+    {
+        if ($firmato === '' || trim($numero) === '') {
+            return null;
+        }
+        $copia = Stampigliatura::sulPdf($firmato, trim($numero), $dataIso, 'copia per consultazione');
+
+        return $copia !== null && MessaggiFirma::senzaMarche($this->firme->firmePades($copia)) ? $copia : null;
+    }
+
+    /** Il documento protocollato ($origine «mano» o «copia»): il PDF firmato dal Direttore e l'originale di Titulus non si cancellano mai. */
+    private function mettiProtocollato(int $id, string $pdf, string $origine): ?string
+    {
         try {
-            return $this->conv->sottoBlocco($id, function () use ($id, $pdf): ?string {
+            return $this->conv->sottoBlocco($id, function () use ($id, $pdf, $origine): ?string {
                 $c = $this->conv->perId($id);
                 if (!$c) {
                     return 'Convenzione non trovata.';
@@ -1541,8 +1612,9 @@ final class ServizioConvenzioniTesi
                 if ($nuovo === null) {
                     return 'Non riesco a salvare il file: riprova tra poco.';
                 }
-                $vecchio = !empty($c['file_protocollato']) ? $this->percorsoSicuro((string) $c['file_protocollato'], Costanti::DIR_DEFINITIVE) : null;
-                $this->conv->salvaProtocollato($id, $nuovo);
+                $daTenere = array_filter([(string) ($c['file_definitivo'] ?? ''), (string) ($c['file_originale'] ?? '')]);
+                $vecchio = !empty($c['file_protocollato']) && !in_array((string) $c['file_protocollato'], $daTenere, true) ? $this->percorsoSicuro((string) $c['file_protocollato'], Costanti::DIR_DEFINITIVE) : null;
+                $this->conv->salvaProtocollato($id, $nuovo, $origine);
                 if ($vecchio !== null) {
                     File::togli($vecchio);
                 }

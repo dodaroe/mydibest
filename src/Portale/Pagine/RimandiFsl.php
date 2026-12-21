@@ -99,7 +99,7 @@ final class RimandiFsl
     public function perUnModuloVecchio(Richiesta $r): string
     {
         foreach (['cv_prendi', 'cv_titulus', 'cv_completa', 'cv_controllo', 'cv_rifiuta', 'cv_invia_direttore', 'cv_titulus_def', 'cv_carica_protocollato',
-            'cv_riprova_originale', 'cv_ripeti_applicazione', 'cv_letto', 'cv_ricorda', 'cv_messaggio', 'cv_incerto_chiudi', 'cv_respinto', 'att_conferma', 'att_scarta',
+            'cv_riprova_originale', 'cv_copia_timbrata', 'cv_ripeti_applicazione', 'cv_letto', 'cv_ricorda', 'cv_messaggio', 'cv_incerto_chiudi', 'cv_respinto', 'att_conferma', 'att_scarta',
             'cv_referente_id', 'unisci_resta'] as $nome) {
             $id = self::intero(explode(':', (string) $r->post($nome, ''))[0]);
             if ($id > 0) {

@@ -250,7 +250,9 @@ final class SchedaScuolaFsl
             $out[] = ['voce' => 'Originale', 'url' => 'convenzione_file.php?c=' . $id . '&f=orig', 'data' => $giorno($r['originale_il'] ?? '') ?: $protocollata, 'origine' => 'ripreso da Titulus'];
         }
         if (!empty($r['file_protocollato'])) {
-            $out[] = ['voce' => 'Documento protocollato', 'url' => 'convenzione_file.php?c=' . $id . '&f=prot', 'data' => $protocollata, 'origine' => !empty($r['protocollato_da_titulus']) ? 'firmato in Titulus' : 'caricato dall\'ufficio'];
+            $out[] = ['voce' => 'Documento protocollato', 'url' => 'convenzione_file.php?c=' . $id . '&f=prot', 'data' => $protocollata, 'origine' => match ((int) ($r['protocollato_da_titulus'] ?? 0)) {
+                Costanti::PROTOCOLLATO_TITULUS => 'firmato in Titulus', Costanti::PROTOCOLLATO_COPIA => 'copia del portale con la segnatura', default => 'caricato dall\'ufficio',
+            }];
         } elseif (!empty($c['file_convenzione'])) {
             $out[] = ['voce' => 'Documento protocollato', 'url' => 'convenzione_file.php?id=' . (int) $c['id'] . '&f=conv', 'data' => $registrata, 'origine' => 'copia del portale con la segnatura'];
         } elseif (!empty($r['file_originale']) && !empty($r['file_definitivo'])) {
@@ -382,6 +384,7 @@ final class SchedaScuolaFsl
                 'avviata_il' => (string) ($r['avviata_il'] ?? ''), 'avviata_da' => (string) ($r['avviata_da'] ?? ''), 'aggiornata_il' => (string) ($r['aggiornata_il'] ?? ''),
                 'protocollo_ingresso' => (string) ($r['protocollo_ingresso'] ?? ''), 'protocollo' => (string) ($r['protocollo'] ?? ''),
                 'convenzione_id' => (int) ($r['convenzione_id'] ?? 0), 'nota_ufficio' => (string) ($r['nota_ufficio'] ?? ''), 'files' => $files,
+                'puo_timbrare' => ServizioConvenzioneFirmata::puoTimbrare($r),
                 'messaggi' => $m, 'non_letti' => count(array_filter($m, static fn (array $x): bool => $x['non_letto'])),
                 'archiviata' => !empty($r['msg_archiviata_il']),
                 'docenti_json' => array_values(array_filter((array) (json_decode((string) ($r['docenti_json'] ?? ''), true) ?: []), 'is_array')),

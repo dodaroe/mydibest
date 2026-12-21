@@ -103,6 +103,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($r_ro['ok']) registra_log_audit($conn, "File originale di tesi ripreso da Titulus", ["Convenzione" => $id]);
         $ok($r_ro['ok'] ? "File originale ripreso da Titulus e conservato." : "Da Titulus il file non arriva: " . $r_ro['messaggio'], $r_ro['ok'] ? 'success' : 'warning');
         $torna = $url('archivio') . '&r=' . time() . '#cv' . $id;
+    } elseif (isset($_POST['copia_timbrata'])) {
+        $err_ct = $svc->creaCopiaTimbrata($id);
+        if ($err_ct === null) registra_log_audit($conn, "Copia timbrata del documento protocollato di tesi creata", ["Convenzione" => $id]);
+        $ok($err_ct ?? "Copia timbrata creata: è il documento protocollato che vede l'azienda. Il PDF firmato non è stato toccato.", $err_ct ? 'warning' : 'success');
+        $torna = $url('archivio') . '&r=' . time() . '#cv' . $id;
     } elseif (isset($_POST['carica_protocollato'])) {
         $pdf_cp = '';
         if (($_FILES['protocollato']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK && is_uploaded_file((string)$_FILES['protocollato']['tmp_name'])) $pdf_cp = (string)file_get_contents($_FILES['protocollato']['tmp_name']);
@@ -512,6 +517,7 @@ echo pn_schede([
                 <div class="mb-1"><strong>Avvisi della stipula:</strong> azienda <?php echo !empty($rg['azienda']) ? '<span class="badge bg-success">mandato</span>' : '<span class="badge bg-warning text-dark">da mandare</span>'; ?> · <?php echo count((array)($rg['studenti'] ?? [])); ?> studenti · <?php echo count((array)($rg['relatori'] ?? [])); ?> relatori.</div>
                 <form method="POST" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-center mb-1"><?php csrf_field(); ?><input type="hidden" name="id" value="<?php echo $idc; ?>">
                     <button type="submit" name="riprova_originale" value="1" class="btn btn-sm btn-outline-secondary py-0"><i class="fa fa-rotate me-1" aria-hidden="true"></i>Riprova da Titulus</button>
+                    <?php if (\App\ConvenzioniTesi\ServizioConvenzioniTesi::puoTimbrare($c)): ?><button type="submit" name="copia_timbrata" value="1" class="btn btn-sm btn-outline-danger py-0" title="Copia del PDF firmato con il numero e la data di protocollo in testa alla prima pagina, come in Titulus: il PDF firmato non si modifica"><i class="fa fa-stamp me-1" aria-hidden="true"></i>Crea la copia timbrata</button><?php endif; ?>
                     <input type="file" name="protocollato" class="form-control form-control-sm w-auto" accept=".pdf,application/pdf" aria-label="Documento protocollato (PDF)">
                     <button type="submit" name="carica_protocollato" value="1" class="btn btn-sm btn-outline-primary py-0"><i class="fa fa-upload me-1" aria-hidden="true"></i>Carica il documento protocollato</button>
                     <button type="submit" name="ripeti_avvisi" value="1" class="btn btn-sm btn-outline-secondary py-0" title="Si può ripetere senza effetti doppi" data-confirm="Ripetere gli avvisi della stipula? Chi li ha già ricevuti non li riceve di nuovo."><i class="fa fa-envelope me-1" aria-hidden="true"></i>Ripeti gli avvisi</button></form></td></tr>

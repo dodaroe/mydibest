@@ -459,6 +459,56 @@ final class IterConvenzioneTesiTest extends DatabaseDiProva
         $this->assertSame($originale, $this->contenuto((string) $r['file_originale']));
     }
 
+    // ---- copia timbrata anche con il numero scritto a mano --------------------------------------------------------------------------
+
+    public function testIlNumeroScrittoAManoFaLaCopiaTimbrata(): void
+    {
+        $id = $this->firmata();
+        $firmato = $this->contenuto((string) $this->riga($id)['file_definitivo']);
+
+        $this->assertNull($this->definitivo()->completaAMano($id, ['protocollo' => '2026-UCALPRG-0316311', 'protocollo_data' => '2026-12-21'] + $this->dati())['errore']);
+
+        $r = $this->riga($id);
+        $this->assertSame('protocollata', $r['stato']);
+        $this->assertSame('copia', $r['protocollato_origine']);
+        $copia = $this->contenuto((string) $r['file_protocollato']);
+        $this->assertStringStartsWith($firmato, $copia, 'la stampigliatura è in coda: i byte firmati non cambiano');
+        $this->assertStringContainsString('(UCALPRG Prot. n. 0316311 del 21/12/2026 - copia per consultazione) Tj', $copia);
+        $this->assertSame($firmato, $this->contenuto((string) $r['file_definitivo']), 'il PDF firmato non si tocca mai');
+        $this->assertSame(0, $this->titulus->salvataggi);
+        $this->assertFalse(ServizioConvenzioniTesi::puoTimbrare($r), 'la copia c\'è già');
+    }
+
+    public function testCreaLaCopiaTimbrataPerUnaConvenzioneRegistrataSenza(): void
+    {
+        $id = $this->firmata();
+        $this->assertNull($this->definitivo()->completaAMano($id, ['protocollo' => '2026-UCALPRG-0316311', 'protocollo_data' => '2026-12-21'] + $this->dati())['errore']);
+        // come una convenzione registrata prima di questa versione: nessun documento protocollato
+        $this->db->esegui("UPDATE convenzioni_tesi SET file_protocollato = NULL, protocollato_origine = 'mano' WHERE id = ?", [$id]);
+        $r = $this->riga($id);
+        $firmato = $this->contenuto((string) $r['file_definitivo']);
+        $this->assertTrue(ServizioConvenzioniTesi::puoTimbrare($r));
+
+        $this->assertNull($this->s()->creaCopiaTimbrata($id));
+
+        $r = $this->riga($id);
+        $this->assertSame('copia', $r['protocollato_origine']);
+        $this->assertStringContainsString('(UCALPRG Prot. n. 0316311 del 21/12/2026 - copia per consultazione) Tj', $this->contenuto((string) $r['file_protocollato']));
+        $this->assertSame($firmato, $this->contenuto((string) $r['file_definitivo']));
+        $this->assertStringContainsString('c\'è già', (string) $this->s()->creaCopiaTimbrata($id));
+        // il documento caricato dall'ufficio vale più della copia e non si sostituisce
+        $this->assertNull($this->s()->caricaProtocollato($id, "%PDF-1.7\nprotocollato dall'ufficio\n%%EOF"));
+        $this->assertStringContainsString('caricato dall\'ufficio', (string) $this->s()->creaCopiaTimbrata($id));
+        $this->assertSame($firmato, $this->contenuto((string) $this->riga($id)['file_definitivo']));
+    }
+
+    public function testCopiaTimbrataSoloPerLeConvenzioniRegistrate(): void
+    {
+        $id = $this->firmata();
+        $this->assertStringContainsString('già protocollata', (string) $this->s()->creaCopiaTimbrata($id));
+        $this->assertFalse(ServizioConvenzioniTesi::puoTimbrare($this->riga($id)));
+    }
+
     // ---- mai due protocolli ---------------------------------------------------------------------------------------------------------
 
     public function testDoppioClicNonFaDueProtocolli(): void

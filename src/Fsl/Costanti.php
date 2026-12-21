@@ -29,6 +29,12 @@ final class Costanti
     /** Compilazione doppia unita a un'altra dell'istituto (unita_in): non si lavora più, il suo link porta alla pagina che lo dice. */
     public const ITER_UNITA = 'unita';
 
+    /** Da dove viene il «documento protocollato» (colonna protocollato_da_titulus): caricato dall'ufficio, file firmato ripreso da Titulus,
+     *  copia del PDF firmato con la stampigliatura fatta dal portale. */
+    public const PROTOCOLLATO_UFFICIO = 0;
+    public const PROTOCOLLATO_TITULUS = 1;
+    public const PROTOCOLLATO_COPIA = 2;
+
     /** Convenzione firmata dal Direttore e protocollata: cartella (bloccata al web) del registro delle convenzioni. */
     public const DIR_CONVENZIONI = 'uploads/convenzioni/';
 

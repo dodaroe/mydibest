@@ -38,7 +38,7 @@ final class AzioniIter
 {
     public const AZIONI = [
         'cv_controllo', 'cv_prendi', 'cv_titulus', 'cv_rifiuta', 'cv_invia_direttore', 'cv_titulus_def', 'cv_completa', 'cv_carica_protocollato',
-        'cv_riprova_originale', 'cv_incerto_chiudi', 'cv_respinto', 'cv_ripeti_applicazione', 'att_conferma', 'att_scarta', 'cv_cambia_referente', 'cv_unisci',
+        'cv_riprova_originale', 'cv_copia_timbrata', 'cv_incerto_chiudi', 'cv_respinto', 'cv_ripeti_applicazione', 'att_conferma', 'att_scarta', 'cv_cambia_referente', 'cv_unisci',
         'avvia_conferma', 'cv_iter', 'cv_iter_controlla', 'cv_pec_mandata', 'pec_scuola', 'cf_scuola', 'cv_ricevuta_email',
     ];
 
@@ -84,6 +84,7 @@ final class AzioniIter
             'cv_invia_direttore' => $this->mandaAlDirettore($id),
             'cv_carica_protocollato' => $this->caricaProtocollato($r, $id, $utente),
             'cv_riprova_originale' => $this->riprovaOriginale($id),
+            'cv_copia_timbrata' => Esito::daErrore($this->iter->creaCopiaTimbrata($id), 'Copia timbrata creata: è il documento protocollato che vedono la scuola e il registro. Il PDF firmato non è stato toccato.', 'Copia timbrata del documento protocollato creata', ['Compilazione' => $id], 'convenzione'),
             'cv_incerto_chiudi', 'cv_respinto' => $this->esitoIncerto((string) $r->post($azione), $azione === 'cv_respinto', $operatore, (string) $r->post('motivo_respinto', '')),
             'cv_ripeti_applicazione' => $this->ripetiApplicazione($id),
             'att_conferma', 'att_scarta' => $this->attivitaSegnalata((string) $r->post($azione), $azione === 'att_conferma'),

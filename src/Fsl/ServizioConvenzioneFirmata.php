@@ -10,6 +10,7 @@ use App\Infrastructure\Pdf\MessaggiFirma;
 use App\Infrastructure\Pdf\VerificaFirme;
 use App\Infrastructure\Storage\Upload;
 use App\Protocollo\ProtocolloRepository;
+use App\Protocollo\Stampigliatura;
 
 /**
  * Convenzione firmata in PAdES caricata dalla scuola (convenzione_online.php): controlli sul file, salvataggio in una cartella bloccata al
@@ -469,6 +470,16 @@ final class ServizioConvenzioneFirmata
         if ($pdf === '' && ($aMano = $this->contenutoColonna($cc, 'file_protocollato', Costanti::DIR_CONVENZIONI)) !== null) {
             $pdf = $aMano;
         }
+        // Senza un PDF dell'ufficio nel registro va una COPIA del PDF del Direttore con la stampigliatura del numero (dato da Titulus o scritto a mano)
+        // e la scritta «copia per consultazione»; se il PDF non lo permette, va il PDF del Direttore com'è. Il PDF firmato non si modifica mai.
+        $timbrata = false;
+        if ($pdf === '' && $this->usaQuelloDelDirettore($cc, '')) {
+            $copia = $this->copiaTimbrata((string) $this->contenutoColonna($cc, 'file_definitivo', Costanti::DIR_CONVENZIONI), $protocollo, $dataProt);
+            if ($copia !== null && $this->erroreFile($cc, $copia, $allegato) === null) {
+                $pdf = $copia;
+                $timbrata = true;
+            }
+        }
         // File nuovi: se qualcosa non va si cancellano; quelli della compilazione (scuola e Direttore) non si toccano
         $nuovi = [];
         $butta = function () use (&$nuovi): void {
@@ -520,6 +531,10 @@ final class ServizioConvenzioneFirmata
             }
 
             return $ko($e instanceof \RuntimeException ? $e->getMessage() : 'La registrazione non è riuscita e non è stato salvato niente: riprova tra poco.');
+        }
+        // La copia timbrata è anche il «documento protocollato» della compilazione (un file suo: il registro ha il proprio)
+        if ($timbrata && ($copiaDoc = $this->scriviNuovo(Costanti::DIR_CONVENZIONI, $pdf)) !== null) {
+            $this->compilate->salvaProtocollato($id, $copiaDoc, Costanti::PROTOCOLLATO_COPIA);
         }
         // La convenzione è registrata. Ora le prenotazioni in attesa (e le loro email) e l'avviso alla scuola: se qualcosa si ferma a metà, ripetiApplicazione() riprende da dove era
         $rep = $this->applica($id, $codice);
@@ -585,8 +600,76 @@ final class ServizioConvenzioneFirmata
         if ($pdf === '' || strncmp($pdf, '%PDF-', 5) !== 0 || strlen($pdf) > Costanti::MAX_FIRMATA) {
             return 'Il documento protocollato deve essere un PDF fino a ' . (Costanti::MAX_FIRMATA / 1048576) . ' MB.';
         }
+
+        return $this->mettiProtocollato($prima, $pdf, Costanti::PROTOCOLLATO_UFFICIO);
+    }
+
+    /**
+     * «Crea la copia timbrata» per una convenzione già registrata senza (numero scritto a mano, firma in Titulus, registrata prima di questa funzione):
+     * la copia del PDF firmato con la stampigliatura del numero e della data di protocollo diventa il documento protocollato e il file del registro, cioè
+     * quello che vedono la scuola e l'ufficio. Il PDF firmato non si tocca; un documento caricato dall'ufficio vale più della copia e non si sostituisce.
+     */
+    public function creaCopiaTimbrata(int $id): ?string
+    {
+        $cc = $this->compilate->perId($id);
+        if (!$cc || (string) $cc['stato_iter'] !== Costanti::ITER_PROTOCOLLATA) {
+            return 'La copia timbrata si crea per una convenzione già protocollata e registrata.';
+        }
+        if (!self::puoTimbrare($cc)) {
+            return (int) $cc['protocollato_da_titulus'] === Costanti::PROTOCOLLATO_COPIA
+                ? 'La copia timbrata c\'è già.'
+                : 'C\'è già il documento protocollato caricato dall\'ufficio: vale quello.';
+        }
+        $firmato = $this->contenutoColonna($cc, 'file_definitivo', Costanti::DIR_CONVENZIONI) ?? $this->contenutoColonna($cc, 'file_originale', Costanti::DIR_CONVENZIONI);
+        if ($firmato === null) {
+            return 'Il PDF firmato non si legge: carica il documento protocollato scaricato da Titulus.';
+        }
+        // nella compilazione il numero è salvato con la data in coda («2026-UCALPRG-0316311 del 21/12/2026»): la data si prende dalla sua colonna
+        $numero = trim((string) preg_replace('~\s+del\s+\d{2}/\d{2}/\d{4}$~', '', trim((string) $cc['protocollo'])));
+        $copia = $this->copiaTimbrata($firmato, $numero, (string) ($cc['protocollo_data'] ?? '') ?: null);
+        if ($copia === null) {
+            return 'Questo PDF non permette di aggiungere la stampigliatura: carica il documento protocollato scaricato da Titulus.';
+        }
+
+        return $this->mettiProtocollato($cc, $copia, Costanti::PROTOCOLLATO_COPIA);
+    }
+
+    /**
+     * Si può creare la copia timbrata? Sì se manca il documento protocollato o se è il file di Titulus senza stampigliatura.
+     *
+     * @param array<string, mixed> $cc
+     */
+    public static function puoTimbrare(array $cc): bool
+    {
+        return (string) ($cc['stato_iter'] ?? '') === Costanti::ITER_PROTOCOLLATA
+            && (empty($cc['file_protocollato']) || (int) ($cc['protocollato_da_titulus'] ?? 0) === Costanti::PROTOCOLLATO_TITULUS);
+    }
+
+    /**
+     * La copia del PDF firmato con la stampigliatura di protocollo («UCALPRG Prot. n. … del … - copia per consultazione»), null se il PDF non lo permette
+     * o se la copia non ha più le firme. Il PDF firmato non si modifica: la stampigliatura è un aggiornamento in coda.
+     */
+    public function copiaTimbrata(string $firmato, string $numero, ?string $dataIso): ?string
+    {
+        if ($firmato === '' || trim($numero) === '') {
+            return null;
+        }
+        $copia = Stampigliatura::sulPdf($firmato, $numero, $dataIso, 'copia per consultazione');
+
+        return $copia !== null && MessaggiFirma::senzaMarche($this->firme->firmePades($copia)) ? $copia : null;
+    }
+
+    /**
+     * Il documento protocollato della compilazione e, se è registrata, il file del registro (una copia sua: i file non si condividono tra due righe).
+     * Il PDF firmato dal Direttore e l'originale di Titulus non si cancellano mai.
+     *
+     * @param array<string, mixed> $prima
+     */
+    private function mettiProtocollato(array $prima, string $pdf, int $origine): ?string
+    {
+        $id = (int) $prima['id'];
         try {
-            return $this->compilate->sottoBloccoDi($prima, function () use ($id, $pdf): ?string {
+            return $this->compilate->sottoBloccoDi($prima, function () use ($id, $pdf, $origine): ?string {
                 $cc = $this->compilate->perId($id);
                 if (!$cc) {
                     return 'Convenzione non trovata.';
@@ -596,21 +679,19 @@ final class ServizioConvenzioneFirmata
                     return 'Non riesco a salvare il file: riprova tra poco.';
                 }
                 $vecchio = (string) ($cc['file_protocollato'] ?? '');
-                $this->compilate->salvaProtocollato($id, $nuovo);
+                $daTenere = array_filter([(string) ($cc['file_definitivo'] ?? ''), (string) ($cc['file_originale'] ?? '')]);
+                $this->compilate->salvaProtocollato($id, $nuovo, $origine);
                 if ((int) ($cc['convenzione_id'] ?? 0) > 0) {
-                    // il registro ha la sua copia: i file non si condividono tra due righe
                     $copia = $this->scriviNuovo(Costanti::DIR_CONVENZIONI, $pdf);
                     if ($copia !== null) {
-                        $primaNelRegistro = $this->convenzioni->sostituisciFileConvenzione((int) $cc['convenzione_id'], $copia);
-                        foreach (array_unique(array_filter([$primaNelRegistro])) as $p) {
-                            // mai il PDF del Direttore, che resta com'è
-                            if ($p !== (string) ($cc['file_definitivo'] ?? '') && $p !== $vecchio) {
-                                File::togli($this->sito->radice() . '/' . $p);
-                            }
+                        $primaNelRegistro = (string) $this->convenzioni->sostituisciFileConvenzione((int) $cc['convenzione_id'], $copia);
+                        // mai il PDF del Direttore né l'originale di Titulus, che restano come sono (il registro poteva usare proprio quello del Direttore)
+                        if ($primaNelRegistro !== '' && $primaNelRegistro !== $vecchio && !in_array($primaNelRegistro, $daTenere, true)) {
+                            File::togli($this->sito->radice() . '/' . $primaNelRegistro);
                         }
                     }
                 }
-                if ($vecchio !== '' && $vecchio !== $nuovo) {
+                if ($vecchio !== '' && $vecchio !== $nuovo && !in_array($vecchio, $daTenere, true)) {
                     File::togli($this->sito->radice() . '/' . $vecchio);
                 }
 
@@ -668,8 +749,9 @@ final class ServizioConvenzioneFirmata
     /**
      * Conclusa in Titulus: il file firmato ripreso da Titulus è l'«Originale» e il «Documento protocollato» (una copia per ciascuno, perché il file
      * temporaneo si cancella). Si può ripetere: ciò che c'è già non si riscrive. Un documento protocollato messo dall'ufficio resta quello.
+     * $timbrata = la copia con la stampigliatura di protocollo (copiaTimbrata()): se c'è, è lei il documento protocollato al posto del file di Titulus.
      */
-    public function conservaFileDiTitulus(int $id, string $contenuto): ?string
+    public function conservaFileDiTitulus(int $id, string $contenuto, ?string $timbrata = null): ?string
     {
         $cc = $this->compilate->perId($id);
         if (!$cc) {
@@ -680,11 +762,16 @@ final class ServizioConvenzioneFirmata
             if ($ora === $contenuto || ($ora !== null && $colonna === 'file_protocollato')) {
                 continue;
             }
-            $nuovo = $this->scriviNuovo(Costanti::DIR_CONVENZIONI, $contenuto);
+            $copia = $colonna === 'file_protocollato' && $timbrata !== null;
+            $nuovo = $this->scriviNuovo(Costanti::DIR_CONVENZIONI, $copia ? $timbrata : $contenuto);
             if ($nuovo === null) {
                 return 'Non riesco a salvare il file ripreso da Titulus: riprova tra poco.';
             }
-            $colonna === 'file_originale' ? $this->compilate->salvaOriginale($id, $nuovo, 'ok', '') : $this->compilate->salvaFileConcluso($id, $colonna, $nuovo);
+            match ($colonna) {
+                'file_originale' => $this->compilate->salvaOriginale($id, $nuovo, 'ok', ''),
+                'file_protocollato' => $this->compilate->salvaProtocollato($id, $nuovo, $copia ? Costanti::PROTOCOLLATO_COPIA : Costanti::PROTOCOLLATO_TITULUS),
+                default => $this->compilate->salvaFileConcluso($id, $colonna, $nuovo),
+            };
         }
 
         return null;

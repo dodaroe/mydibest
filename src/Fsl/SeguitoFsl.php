@@ -50,13 +50,15 @@ final class SeguitoFsl implements SeguitoIter
         if (!str_starts_with($contenuto, '%PDF-')) {
             return 'Il file firmato non si legge o non è un PDF.';
         }
+        // Titulus restituisce il file senza stampigliatura: per la scuola e il registro vale la copia con il numero (se il PDF lo permette)
+        $timbrata = $this->iter->copiaTimbrata($contenuto, (string) $numeri['protocollo'], (string) ($numeri['data'] ?? '') ?: null);
         if ((string) $cc['stato_iter'] !== Costanti::ITER_PROTOCOLLATA) {
             if ((string) $cc['stato_iter'] !== Costanti::ITER_IN_TITULUS) {
                 return 'La convenzione non risulta in firma in Titulus: controllala dalla scheda della scuola.';
             }
             // il repertorio si salva prima: lo leggono l'avviso ai docenti e la scheda appena la convenzione è registrata
             $this->compilate->salvaRepertorio($rifId, $numeri['repertorio'], $numeri['avviso']);
-            $r = $this->iter->completa($rifId, $contenuto, [
+            $r = $this->iter->completa($rifId, $timbrata ?? $contenuto, [
                 'protocollo' => $numeri['protocollo'], 'protocollo_data' => $numeri['data'],
                 'data_stipula' => (string) ($cc['valida_dal'] ?? ''), 'scadenza' => (string) ($cc['valida_al'] ?? ''),
                 'docenti' => array_values(array_filter((array) (json_decode((string) ($cc['docenti_json'] ?? ''), true) ?: []), 'is_array')),
@@ -65,7 +67,7 @@ final class SeguitoFsl implements SeguitoIter
                 return 'La convenzione non si è registrata: ' . $r['errore'];
             }
         }
-        $errore = $this->iter->conservaFileDiTitulus($rifId, $contenuto);
+        $errore = $this->iter->conservaFileDiTitulus($rifId, $contenuto, $timbrata);
         if ($errore !== null) {
             return $errore;
         }

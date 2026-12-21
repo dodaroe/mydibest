@@ -8,7 +8,6 @@ use App\Anagrafi\ServizioScuole;
 use Unical\Titulus\AllegatoTitulus;
 use App\Protocollo\InvioProtocollo;
 use App\Protocollo\RichiestaProtocollo;
-use App\Protocollo\Stampigliatura;
 use InvalidArgumentException;
 
 /**
@@ -113,13 +112,8 @@ final class ProtocollaDefinitivaFslInTitulus
         // la data di protocollo è quella dell'invio riuscito: se il numero era già stato dato (e la registrazione era fallita) non è oggi
         $dataProtocollo = (string) ($n['data'] ?? date('Y-m-d'));
 
-        // Senza un PDF caricato a mano (né ora né prima dall'ufficio), il PDF registrato è una COPIA di quello firmato con la stampigliatura di protocollo
-        // e la scritta «copia per consultazione» (se il PDF lo permette): il PDF firmato non si modifica mai
-        if ($pdf === '' && !$this->iter->haProtocollatoAMano($cc)) {
-            $stampigliato = Stampigliatura::sulPdf($principale->contenuto, $n['numero'], $dataProtocollo, 'copia per consultazione') ?? '';
-            $pdf = $this->iter->erroreFile($cc, $stampigliato, '') === null ? $stampigliato : '';
-        }
-        $r = $this->iter->completa($id, $pdf, ['protocollo' => $n['numero'], 'protocollo_data' => $dataProtocollo, 'data_stipula' => $dal, 'scadenza' => $al, 'docenti' => $dati['docenti'] ?? []], $autore, '', hash('sha256', $principale->contenuto));
+        // Senza un PDF caricato a mano la copia con la stampigliatura del numero la fa completa(), come per il numero scritto a mano: il PDF firmato non si modifica mai
+        $r =$this->iter->completa($id, $pdf, ['protocollo' => $n['numero'], 'protocollo_data' => $dataProtocollo, 'data_stipula' => $dal, 'scadenza' => $al, 'docenti' => $dati['docenti'] ?? []], $autore, '', hash('sha256', $principale->contenuto));
         if ($r['errore'] !== null) {
             return $ko('Protocollata in Titulus (' . $n['numero'] . ') ma non registrata nel portale: ' . $r['errore'] . ' Scrivi a mano il numero ' . $n['numero'] . '.', $n['numero']);
         }

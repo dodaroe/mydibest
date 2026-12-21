@@ -265,7 +265,11 @@ final class IterApprovaFirmaTesiTest extends DatabaseDiProva
         $this->assertSame($firmato, file_get_contents($this->radice . '/' . $riga['file_definitivo']));
         $this->assertSame($firmato, file_get_contents($this->radice . '/' . $riga['file_originale']));
         $this->assertSame('ok', $riga['originale_stato']);
-        $this->assertSame('titulus', $riga['protocollato_origine']);
+        // Titulus lo restituisce senza stampigliatura: per l'azienda vale la copia con il numero, il firmato e l'originale restano com'erano
+        $this->assertSame('copia', $riga['protocollato_origine']);
+        $protocollato = (string) file_get_contents($this->radice . '/' . $riga['file_protocollato']);
+        $this->assertStringStartsWith($firmato, $protocollato);
+        $this->assertStringContainsString('copia per consultazione) Tj', $protocollato);
         $this->assertNotEmpty($riga['azienda_avvisata_il']);
 
         $mail = $this->ricevute(self::REFERENTE);
@@ -273,7 +277,7 @@ final class IterApprovaFirmaTesiTest extends DatabaseDiProva
         $this->assertStringContainsString(self::NUMERO, $mail[0]['corpo']);
         $this->assertStringContainsString('12/2026', $mail[0]['corpo']);
         $this->assertCount(1, $mail[0]['allegati']);
-        $this->assertSame($firmato, file_get_contents($mail[0]['allegati'][0]['path']));
+        $this->assertSame($protocollato, file_get_contents($mail[0]['allegati'][0]['path']), 'all\'azienda va la copia timbrata');
         $this->assertSame(0, $this->mailA(self::AZIENDA), 'un\'email sola, al referente');
 
         // richiamato una seconda volta non registra di nuovo e non rimanda niente

@@ -646,10 +646,12 @@ final class ConvenzioneCompilataRepository
         );
     }
 
-    /** Il documento protocollato caricato a mano dall'ufficio ($file null = lo toglie). */
-    public function salvaProtocollato(int $id, ?string $file): void
+    /**
+     * Il documento protocollato ($file null = lo toglie). $origine: Costanti::PROTOCOLLATO_UFFICIO (caricato a mano), _TITULUS o _COPIA (copia stampigliata dal portale).
+     */
+    public function salvaProtocollato(int $id, ?string $file, int $origine = Costanti::PROTOCOLLATO_UFFICIO): void
     {
-        $this->db->esegui('UPDATE convenzioni_compilate SET file_protocollato = ?, protocollato_da_titulus = 0 WHERE id = ?', [$file, $id]);
+        $this->db->esegui('UPDATE convenzioni_compilate SET file_protocollato = ?, protocollato_da_titulus = ? WHERE id = ?', [$file, $origine, $id]);
     }
 
     /** Perché il protocollo automatico non è andato ('' = tutto a posto): lo legge solo l'ufficio. */
