@@ -87,7 +87,7 @@ final class ServizioConvenzioneFirmata
      * @param array<string, mixed>|null $file
      * @return array{0: string|null, 1: string|null} [errore, contenuto]
      */
-    private function leggiUpload(?array $file, string $mancante, string $dove = 'convenzione della scuola'): array
+    public function leggiUpload(?array $file, string $mancante, string $dove = 'convenzione della scuola'): array
     {
         $errore = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
         if ($errore === UPLOAD_ERR_NO_FILE || $file === null) {
@@ -111,18 +111,44 @@ final class ServizioConvenzioneFirmata
      *
      * @param array<string, mixed> $cc riga di convenzioni_compilate
      */
-    public function carica(array $cc, string $pdf, string $allegato = ''): ?string
+    public function carica(array $cc, string $pdf, string $allegato = '', bool $dallUfficio = false): ?string
     {
         try {
             // Sotto il blocco per istituto, con la riga riletta: se nel frattempo è stata unita a un'altra, presa in carico o cambiata, non si scrive sopra
-            return $this->compilate->sottoBloccoDi($cc, fn (): ?string => $this->caricaSottoBlocco($this->compilate->perId((int) $cc['id']) ?: $cc, $pdf, $allegato));
+            return $this->compilate->sottoBloccoDi($cc, fn (): ?string => $this->caricaSottoBlocco($this->compilate->perId((int) $cc['id']) ?: $cc, $pdf, $allegato, $dallUfficio));
         } catch (BloccoOccupato $e) {
             return $e->getMessage();
         }
     }
 
-    /** @param array<string, mixed> $cc riga appena riletta sotto il blocco */
-    private function caricaSottoBlocco(array $cc, string $pdf, string $allegato): ?string
+    /**
+     * I controlli sul contenuto dei file della scuola, gli stessi del caricamento: perché non vanno bene, null se vanno bene. Non scrive niente: l'ufficio
+     * li fa PRIMA di aprire una compilazione per i file arrivati per email, così un file sbagliato non lascia una compilazione vuota.
+     */
+    public function erroreFileScuola(string $pdf, string $allegato, bool $allegatoGiaCaricato = false): ?string
+    {
+        if ($pdf === '' || strlen($pdf) > Costanti::MAX_FIRMATA) {
+            return MessaggiFirma::rifiuta('convenzione della scuola', $pdf === '' ? MessaggiFirma::VUOTO : MessaggiFirma::GRANDE, [], (int) (Costanti::MAX_FIRMATA / 1048576));
+        }
+        if (strncmp($pdf, '%PDF-', 5) !== 0) {
+            return MessaggiFirma::rifiuta('convenzione della scuola', MessaggiFirma::causaNonPdf($pdf));
+        }
+        $firme = $this->firme->firmePades($pdf);
+        if (!MessaggiFirma::senzaMarche($firme)) {
+            return MessaggiFirma::rifiuta('convenzione della scuola', MessaggiFirma::SENZA_FIRMA, $firme);
+        }
+        if ($allegato === '' && !$allegatoGiaCaricato) {
+            return 'Carica anche l\'Allegato A (PDF): la convenzione e l\'Allegato A si inviano insieme.';
+        }
+
+        return self::erroreAllegato($allegato);
+    }
+
+    /**
+     * @param array<string, mixed> $cc riga appena riletta sotto il blocco
+     * @param bool $dallUfficio i file li carica l'ufficio (arrivati per email): nessun avviso, né all'ufficio né alla scuola
+     */
+    private function caricaSottoBlocco(array $cc, string $pdf, string $allegato, bool $dallUfficio = false): ?string
     {
         if ((string) ($cc['stato_iter'] ?? '') === Costanti::ITER_UNITA) {
             return "Questa compilazione è stata unita a un'altra dal Dipartimento: il file non è stato caricato. Apri il link giusto che ti è arrivato per email.";
@@ -133,25 +159,14 @@ final class ServizioConvenzioneFirmata
         if (!empty($cc['file_firmato']) && $this->invioInEntrataInCorso($cc)) {
             return 'Il Dipartimento sta protocollando proprio adesso il file che hai caricato: non si può sostituire in questo momento. Riprova tra poco.';
         }
-        if ($pdf === '' || strlen($pdf) > Costanti::MAX_FIRMATA) {
-            return MessaggiFirma::rifiuta('convenzione della scuola', $pdf === '' ? MessaggiFirma::VUOTO : MessaggiFirma::GRANDE, [], (int) (Costanti::MAX_FIRMATA / 1048576));
-        }
-        if (strncmp($pdf, '%PDF-', 5) !== 0) {
-            return MessaggiFirma::rifiuta('convenzione della scuola', MessaggiFirma::causaNonPdf($pdf));
+        $errore = $this->erroreFileScuola($pdf, $allegato, !empty($cc['file_allegato_scuola']));
+        if ($errore !== null) {
+            return $errore;
         }
         $firme = $this->firme->firmePades($pdf);
         $vere = MessaggiFirma::senzaMarche($firme);
-        if (!$vere) {
-            return MessaggiFirma::rifiuta('convenzione della scuola', MessaggiFirma::SENZA_FIRMA, $firme);
-        }
         // Firma non integra o file modificato dopo la firma non bloccano: li legge l'ufficio prima di prendere in carico
         $avviso = MessaggiFirma::avvisi($firme);
-        if ($allegato === '' && empty($cc['file_allegato_scuola'])) {
-            return 'Carica anche l\'Allegato A (PDF): la convenzione e l\'Allegato A si inviano insieme.';
-        }
-        if (self::erroreAllegato($allegato) !== null) {
-            return (string) self::erroreAllegato($allegato);
-        }
 
         $cartella = $this->sito->radice() . '/' . Costanti::DIR_FIRMATE;
         $this->upload->cartellaProtetta($cartella, 'Convenzioni firmate dalle scuole: si scaricano solo dal pannello e dalla pagina con il link personale');
@@ -181,6 +196,9 @@ final class ServizioConvenzioneFirmata
             }
         }
 
+        if ($dallUfficio) {
+            return null;
+        }
         $dati = json_decode((string) ($cc['dati_json'] ?? ''), true) ?: [];
         $scuola = (string) (($dati['scuola']['denominazione'] ?? '') ?: 'Scuola');
         $destinatari = array_values(array_unique(array_map('strtolower', array_merge($this->compilate->emailAbilitati(), [Costanti::EMAIL_UFFICIO]))));

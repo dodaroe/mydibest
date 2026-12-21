@@ -63,6 +63,22 @@ $avvio = static function (\App\Http\DatiVista $d, string $csrf): string {
             <div class="mt-2"><?php echo $avvio($d, $csrf); ?></div></details>
     <?php endif; ?>
 
+    <?php if ($chiave !== 'iter' && $chiave !== 'attesa'): ?>
+    <?php // I file arrivati per email: l'ufficio li carica al posto della scuola e la convenzione entra nell'iter (protocollo in entrata, firma del Direttore) ?>
+    <details class="mt-2" id="ricevutaEmail"><summary class="fw-bold"><i class="fa fa-envelope-open-text me-1" aria-hidden="true"></i>Hai già i file firmati dalla scuola (arrivati per email)? Caricali e avvia l'iter</summary>
+        <form method="POST" enctype="multipart/form-data" class="row g-2 align-items-end border rounded p-2 mt-2"><?php echo $csrf; ?>
+            <div class="col-md-6"><label class="form-label small fw-bold mb-1" for="scReConv">Convenzione firmata dalla scuola (PDF con firma PAdES)</label>
+                <input type="file" name="file_convenzione_email" id="scReConv" class="form-control form-control-sm" accept=".pdf,application/pdf" required></div>
+            <div class="col-md-6"><label class="form-label small fw-bold mb-1" for="scReAll">Allegato A (PDF, anche senza firma)</label>
+                <input type="file" name="file_allegato_email" id="scReAll" class="form-control form-control-sm" accept=".pdf,application/pdf" required></div>
+            <div class="col-md-6 sc-campo"><label class="form-label small fw-bold mb-1" for="scReEmail">Email del referente della scuola (facoltativa)</label>
+                <input type="email" name="email_referente" id="scReEmail" class="form-control form-control-sm" maxlength="255" autocomplete="off" placeholder="referente@scuola.edu.it">
+                <div class="form-text">Riceverà gli avvisi a convenzione registrata. Adesso non parte nessuna email.</div></div>
+            <div class="col-md-6"><button type="submit" name="cv_ricevuta_email" value="1" class="btn btn-azione fw-bold" data-conferma="Caricare questi file come convenzione firmata dalla scuola? Poi la controlli e la mandi al protocollo da qui."><i class="fa fa-upload me-1" aria-hidden="true"></i>Carica e avvia l'iter</button></div>
+            <div class="col-12 small text-secondary">Gli stessi controlli del caricamento della scuola: serve la firma digitale PAdES nel PDF (i file .p7m non sono accettati). Dopo il caricamento trovi la convenzione qui sotto al passo «Controlla la convenzione»: date, docenti e poi «Invia al protocollo» (protocollo in entrata e firma del Direttore).</div>
+        </form></details>
+    <?php endif; ?>
+
     <?php if ($anteprima !== null): ?>
         <div class="sc-anteprima" role="status">
             <strong>Anteprima, non è partito niente.</strong>

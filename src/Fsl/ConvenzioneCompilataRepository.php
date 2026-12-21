@@ -400,6 +400,12 @@ final class ConvenzioneCompilataRepository
         return Righe::riga($this->db->riga('SELECT * FROM convenzioni_compilate WHERE id = ?', [$id]));
     }
 
+    /** Toglie una compilazione appena aperta dall'ufficio a cui non si è potuto attaccare il file firmato (solo se è ancora senza file e senza fase). */
+    public function eliminaSenzaFile(int $id): void
+    {
+        $this->db->esegui("DELETE FROM convenzioni_compilate WHERE id = ? AND IFNULL(file_firmato, '') = '' AND IFNULL(stato_iter, '') = ''", [$id]);
+    }
+
     /** Il link l'ha avviato o rimandato l'ufficio da meno di 10 minuti (due clic insieme = un solo invio, anche se qualcun altro ha fatto partire un avviso). */
     public function avviataDaMeno(int $id): bool
     {

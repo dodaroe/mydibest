@@ -10,6 +10,7 @@ use App\Fsl\AvvioIterFsl;
 use App\Fsl\BloccoOccupato;
 use App\Fsl\Costanti;
 use App\Fsl\ConvenzioneCompilataRepository;
+use App\Fsl\ConvenzioneRicevutaPerEmail;
 use App\Fsl\DocentiConvenzione;
 use App\Fsl\OriginaleDaTitulus;
 use App\Fsl\PecScuola;
@@ -37,7 +38,7 @@ final class AzioniIter
     public const AZIONI = [
         'cv_controllo', 'cv_prendi', 'cv_titulus', 'cv_rifiuta', 'cv_invia_direttore', 'cv_titulus_def', 'cv_completa', 'cv_carica_protocollato',
         'cv_riprova_originale', 'cv_incerto_chiudi', 'cv_respinto', 'cv_ripeti_applicazione', 'att_conferma', 'att_scarta', 'cv_cambia_referente', 'cv_unisci',
-        'avvia_conferma', 'cv_iter', 'cv_iter_controlla', 'cv_pec_mandata', 'pec_scuola',
+        'avvia_conferma', 'cv_iter', 'cv_iter_controlla', 'cv_pec_mandata', 'pec_scuola', 'cv_ricevuta_email',
     ];
 
     public function __construct(
@@ -47,6 +48,7 @@ final class AzioniIter
         private readonly ServizioConvenzioneOnline $online,
         private readonly ServizioReferenteConvenzione $referente,
         private readonly ServizioUnioneConvenzioni $unione,
+        private readonly ConvenzioneRicevutaPerEmail $ricevuta,
         private readonly Container $contenitore,   // Titulus e il recupero dell'originale si costruiscono solo quando servono: senza Titulus configurato non partono
     ) {
     }
@@ -86,6 +88,7 @@ final class AzioniIter
             'cv_cambia_referente' => $this->cambiaReferente((int) $r->post('cv_referente_id', 0), (string) $r->post('nuova_email', ''), $autore),
             'cv_unisci' => $this->unisci((int) $r->post('unisci_resta', 0), (int) $r->post('unisci_assorbita', 0)),
             'avvia_conferma' => $this->avvia($istituto, (string) $r->post('email', ''), $autore, $r->post('copia_dati') !== null),
+            'cv_ricevuta_email' => $this->ricevutaPerEmail($r, $istituto, $autore),
         };
     }
 
@@ -101,7 +104,7 @@ final class AzioniIter
             'cv_cambia_referente' => [(int) $r->post('cv_referente_id', 0)],
             'att_conferma', 'att_scarta' => [(int) explode(':', (string) $r->post($azione) . ':0')[0]],
             'cv_incerto_chiudi', 'cv_respinto' => [(int) explode(':', (string) $r->post($azione) . ':0')[0]],
-            'avvia_conferma', 'pec_scuola' => [],
+            'avvia_conferma', 'pec_scuola', 'cv_ricevuta_email' => [],
             default => [(int) $r->post($azione)],
         };
     }
@@ -387,6 +390,31 @@ final class AzioniIter
 
         return Esito::daErrore($errore, "Compilazioni unite: le attività e i messaggi sono nella n. $resta; a chi aveva fatto l'altra è arrivato il link giusto.", 'Compilazioni della convenzione FSL unite',
             ['Resta' => $resta, 'Unita' => $assorbita], 'convenzione');
+    }
+
+    /**
+     * «Hai già i file della scuola?»: la convenzione firmata e l'Allegato A arrivati per email si caricano dalla scheda e la convenzione entra nell'iter
+     * al passo «Controlla la convenzione» (poi «Invia al protocollo» e la firma del Direttore), come se la scuola li avesse caricati dal suo link.
+     */
+    private function ricevutaPerEmail(Richiesta $r, string $istituto, string $da): array
+    {
+        if ($istituto === '') {
+            return Esito::fa("Questa scuola è scritta a mano e non ha un codice meccanografico: abbinala prima all'anagrafe, poi carica la convenzione.", 'danger');
+        }
+        [$errore, $pdf] = $this->iter->leggiUpload($r->file('file_convenzione_email'), 'Scegli il PDF della convenzione firmata dalla scuola.');
+        if ($errore !== null) {
+            return Esito::fa($errore, 'danger');
+        }
+        [$errore, $allegato] = $this->iter->leggiUpload($r->file('file_allegato_email'), "Scegli il PDF dell'Allegato A.", 'Allegato A');
+        if ($errore !== null) {
+            return Esito::fa('Allegato A: ' . lcfirst($errore), 'danger');
+        }
+        $es = $this->ricevuta->carica($istituto, (string) $pdf, (string) $allegato, (string) $r->post('email_referente', ''), $da !== '' ? $da : 'ufficio');
+
+        return Esito::daErrore($es['errore'], 'Convenzione caricata (compilazione n. ' . $es['id'] . '): controlla date e docenti, poi premi «Invia al protocollo». '
+            . 'Si protocolla in entrata e parte la firma del Direttore. Alla scuola non è partita nessuna email.',
+            'Convenzione FSL arrivata per email caricata dalla scheda della scuola', ['Compilazione' => $es['id'], 'Scuola' => $istituto, 'Nuova' => $es['nuova'] ? 'sì' : 'no', 'Da' => $da],
+            'cv' . $es['id']);
     }
 
     /** «Avvia la stipula» o «Rinnova» dalla scheda: UNA compilazione, il link per email solo al referente scelto. */
